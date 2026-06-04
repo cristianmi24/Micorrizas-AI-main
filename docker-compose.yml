@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: micorrizas-ai:latest
+    image: cristianmi2404/micorrizas-ai:latest
     container_name: micorrizas-ai
     ports:
       - "3000:3000"
@@ -17,7 +17,7 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
-      - MYSQL_USER=${MYSQL_USER:-micorrizas}
+      - MYSQL_USER=${MYSQL_USER:-cristianmi2404}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD:-change-this-password}
       - MYSQL_DATABASE=${MYSQL_DATABASE:-micorrizas_ai}
     depends_on:
