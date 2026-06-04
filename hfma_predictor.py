@@ -307,59 +307,140 @@ def predecir(datos: dict, model_version: str = None) -> dict:
     }
 
 
-# ── Demo y CLI ───────────────────────────────────────────────────────────────
+# ── Reliability Tests ────────────────────────────────────────────────────────
+def run_reliability_tests(n_runs: int = 10, use_balanced: bool = True):
+    """
+    Run multiple training runs with different random seeds to assess model stability and reliability.
+    This helps determine if the model is trustworthy (low variance across runs).
+    """
+    print("\n" + "="*60)
+    print(f"RUNNING RELIABILITY TESTS ({n_runs} runs with different seeds)")
+    print("="*60)
+
+    df = pd.read_csv(DATASET_PATH, delimiter=";", encoding="latin1", decimal=",")
+    X = df.iloc[:, 4:24].values
+    y = df.iloc[:, 24].values
+
+    results = {
+        'accuracy': [],
+        'f1_macro': [],
+        'cv_accuracy_mean': [],
+        'feature_importance_top3': []
+    }
+
+    seeds = [42 + i*10 for i in range(n_runs)]  # Different seeds
+
+    for i, seed in enumerate(seeds):
+        print(f"\n--- Run {i+1}/{n_runs} (seed={seed}) ---")
+        
+        skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+        
+        model = RandomForestClassifier(
+            n_estimators=100,
+            random_state=seed,
+            class_weight='balanced' if use_balanced else None
+        )
+        
+        cv_acc = cross_val_score(model, X, y, cv=skf, scoring='accuracy')
+        cv_f1 = cross_val_score(model, X, y, cv=skf, scoring='f1_macro')
+        
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=0.2, random_state=seed, stratify=y
+        )
+        model.fit(X_train, y_train)
+        y_pred = model.predict(X_test)
+        
+        acc = accuracy_score(y_test, y_pred)
+        f1 = f1_score(y_test, y_pred, average='macro')
+        
+        results['accuracy'].append(acc)
+        results['f1_macro'].append(f1)
+        results['cv_accuracy_mean'].append(cv_acc.mean())
+        
+        importances = dict(zip(FEATURE_NAMES, model.feature_importances_))
+        top3 = sorted(importances.items(), key=lambda x: x[1], reverse=True)[:3]
+        results['feature_importance_top3'].append([t[0] for t in top3])
+        
+        print(f"  Holdout Acc: {acc:.4f} | F1-macro: {f1:.4f}")
+        print(f"  CV Acc mean: {cv_acc.mean():.4f} | CV F1 mean: {cv_f1.mean():.4f}")
+
+    print("\n" + "-"*40)
+    print("RELIABILITY SUMMARY")
+    print("-"*40)
+    print(f"Accuracy  - Mean: {np.mean(results['accuracy']):.4f} | Std: {np.std(results['accuracy']):.4f}")
+    print(f"F1-macro  - Mean: {np.mean(results['f1_macro']):.4f} | Std: {np.std(results['f1_macro']):.4f}")
+    print(f"CV Acc    - Mean: {np.mean(results['cv_accuracy_mean']):.4f} | Std: {np.std(results['cv_accuracy_mean']):.4f}")
+    
+    all_top = [item for sublist in results['feature_importance_top3'] for item in sublist]
+    from collections import Counter
+    top_counts = Counter(all_top)
+    print(f"\nMost stable top features across runs:")
+    for feat, count in top_counts.most_common(5):
+        print(f"  {feat}: appeared in {count}/{n_runs} runs")
+
+    print("\nInterpretation: Low std dev suggests the model is reasonably stable and reliable for this dataset size.")
+    print("High variance would indicate the model may not be very trustworthy without more data or tuning.")
+
+    return results
+
+
+# ── Main / CLI ───────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     import sys
     import json
 
-    # Si se detecta entrada por stdin o argumentos, actuar como API CLI
-    # (no sys.stdin.isatty() detecta si se está pasando datos por pipe)
-    if len(sys.argv) > 1 or not sys.stdin.isatty():
-        try:
-            input_data = sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()
-            datos = json.loads(input_data)
-            resultado = predecir(datos)
-            print(json.dumps(resultado))
+    if len(sys.argv) > 1:
+        if sys.argv[1] == "--test-reliability":
+            n = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+            run_reliability_tests(n_runs=n)
             sys.exit(0)
-        except Exception as e:
-            print(json.dumps({"error": str(e)}), file=sys.stderr)
-            sys.exit(1)
+        else:
+            # CLI prediction
+            try:
+                input_data = sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()
+                datos = json.loads(input_data)
+                resultado = predecir(datos)
+                print(json.dumps(resultado))
+                sys.exit(0)
+            except Exception as e:
+                print(json.dumps({"error": str(e)}), file=sys.stderr)
+                sys.exit(1)
 
-    # De lo contrario, ejecutar entrenamiento y demostración interactiva
-    # 1. Entrenar
-    entrenar()
+    # Default behavior: train improved model + run reliability tests + demo prediction
+    print("Training improved Random Forest model (balanced weights + GridSearch)...")
+    modelo, version, meta = entrenar()
 
-    # 2. Predecir con datos crudos de ejemplo
+    print("\n" + "="*60)
+    print("RUNNING RELIABILITY TESTS to verify if the model is trustworthy")
+    print("="*60)
+    run_reliability_tests(n_runs=10)
+
+    # Demo
+    print("\n" + "="*60)
+    print("DEMO PREDICTION")
     datos_ejemplo = {
-        "edad_cacao_anios":           9.2,
-        "variedad_cacao":             1,
-        "sombra":                     0,
-        "epoca_muestreo":             1,
-        "textura_suelo":              2,
-        "pH":                         5.8,
-        "materia_organica_pct":       3.5,
-        "fosforo_ppm":                18.0,
-        "nitrogeno_pct":              0.22,
-        "potasio_cmol_kg":            0.45,
-        "humedad_suelo_pct":          38.0,
-        "temperatura_media_C":        27.5,
-        "precipitacion_mes_mm":       180.0,
-        "fertilizacion_fosfatada":    1,
-        "uso_agroquimicos":           0,
-        "cobertura_vegetal":          2,
-        "esporas_HFMA_100g_suelo":    120.0,
+        "edad_cacao_anios": 9.2,
+        "variedad_cacao": 1,
+        "sombra": 0,
+        "epoca_muestreo": 1,
+        "textura_suelo": 2,
+        "pH": 5.8,
+        "materia_organica_pct": 3.5,
+        "fosforo_ppm": 18.0,
+        "nitrogeno_pct": 0.22,
+        "potasio_cmol_kg": 0.45,
+        "humedad_suelo_pct": 38.0,
+        "temperatura_media_C": 27.5,
+        "precipitacion_mes_mm": 180.0,
+        "fertilizacion_fosfatada": 1,
+        "uso_agroquimicos": 0,
+        "cobertura_vegetal": 2,
+        "esporas_HFMA_100g_suelo": 120.0,
         "colonizacion_radicular_pct": 45.0,
-        "riqueza_morfotipos":         5.0,
-        "indice_shannon":             1.38,
+        "riqueza_morfotipos": 5.0,
+        "indice_shannon": 1.38,
     }
 
     resultado = predecir(datos_ejemplo)
-
-    print("\n" + "=" * 50)
-    print("RESULTADO DE PREDICCIÓN")
-    print("=" * 50)
-    print(f"  Clase    : {resultado['clase_predicha']} -> {resultado['etiqueta']} abundancia HFMA")
-    print(f"  Confianza: {resultado['confianza']:.1%}")
-    print(f"  Probas   : {resultado['probabilidades']}")
-    print("=" * 50)
+    print(json.dumps(resultado, indent=2))
 
