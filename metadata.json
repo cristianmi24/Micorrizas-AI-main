@@ -1,0 +1,6 @@
+{
+  "name": "Micorrizas AI",
+  "description": "Bioinformatics platform for predicting mycorrhizal colonization in cacao crops using machine learning and soil chemistry telemetry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,365 @@
+import numpy as np
+import pandas as pd
+import joblib
+from pathlib import Path
+import json
+from datetime import datetime
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split, GridSearchCV
+from sklearn.metrics import accuracy_score, classification_report, f1_score, precision_score, recall_score, confusion_matrix
+
+# ── Configuración ────────────────────────────────────────────────────────────
+DATASET_PATH   = "data/DatasetTransformado_HFMA_Cacao.csv"
+MODELS_DIR     = Path("models")
+DATA_MODEL_PATH = Path("data/hfma_model.joblib")  # current for backward compat
+RANDOM_STATE   = 42
+N_SPLITS_KFOLD = 5
+CLASS_LABELS   = {0: "Baja", 1: "Media", 2: "Alta"}
+
+# Feature names for importance (must match FEATURE_ORDER)
+FEATURE_NAMES = [
+    "edad_cacao_aniosLOG", "variedad_cacao", "sombra", "epoca_muestreo",
+    "textura_suelo", "pHLOG", "materia_organica_pctLOG", "fosforo_ppmLOG",
+    "nitrogeno_pct", "potasio_cmol_kg", "humedad_suelo_pctLOG",
+    "temperatura_media_CLOG", "precipitacion_mes_mmLOG", "fertilizacion_fosfatada",
+    "uso_agroquimicos", "cobertura_vegetal", "esporas_HFMA_100g_sueloLOG",
+    "colonizacion_radicular_pctLOG", "riqueza_morfotiposLOG", "indice_shannon",
+]
+
+# Variables que llegan crudas del sistema externo y deben transformarse con log10
+LOG_FIELDS = {
+    "edad_cacao_anios":          "edad_cacao_aniosLOG",
+    "pH":                        "pHLOG",
+    "materia_organica_pct":      "materia_organica_pctLOG",
+    "fosforo_ppm":               "fosforo_ppmLOG",
+    "humedad_suelo_pct":         "humedad_suelo_pctLOG",
+    "temperatura_media_C":       "temperatura_media_CLOG",
+    "precipitacion_mes_mm":      "precipitacion_mes_mmLOG",
+    "esporas_HFMA_100g_suelo":   "esporas_HFMA_100g_sueloLOG",
+    "colonizacion_radicular_pct":"colonizacion_radicular_pctLOG",
+    "riqueza_morfotipos":        "riqueza_morfotiposLOG",
+}
+
+# Variables que pasan directo sin transformación
+PASS_FIELDS = [
+    "variedad_cacao", "sombra", "epoca_muestreo", "textura_suelo",
+    "nitrogeno_pct", "potasio_cmol_kg", "fertilizacion_fosfatada",
+    "uso_agroquimicos", "cobertura_vegetal", "indice_shannon",
+]
+
+# Orden exacto que espera el modelo (columnas 4-23 del dataset)
+FEATURE_ORDER = [
+    "edad_cacao_aniosLOG", "variedad_cacao", "sombra", "epoca_muestreo",
+    "textura_suelo", "pHLOG", "materia_organica_pctLOG", "fosforo_ppmLOG",
+    "nitrogeno_pct", "potasio_cmol_kg", "humedad_suelo_pctLOG",
+    "temperatura_media_CLOG", "precipitacion_mes_mmLOG", "fertilizacion_fosfatada",
+    "uso_agroquimicos", "cobertura_vegetal", "esporas_HFMA_100g_sueloLOG",
+    "colonizacion_radicular_pctLOG", "riqueza_morfotiposLOG", "indice_shannon",
+]
+
+
+# ── Validación cruzada ───────────────────────────────────────────────────────
+def kfold_validation(model, X, y, n_splits=N_SPLITS_KFOLD):
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=RANDOM_STATE)
+    # Return multiple metrics for better assessment
+    acc_scores = cross_val_score(model, X, y, cv=skf, scoring="accuracy")
+    f1_scores = cross_val_score(model, X, y, cv=skf, scoring="f1_macro")
+    return {
+        "accuracy_mean": acc_scores.mean(),
+        "accuracy_std": acc_scores.std(),
+        "f1_macro_mean": f1_scores.mean(),
+        "f1_macro_std": f1_scores.std(),
+        "accuracy_scores": acc_scores.tolist()
+    }
+
+
+# ── Entrenamiento ────────────────────────────────────────────────────────────
+def entrenar(version: str = None, use_balanced: bool = True) -> tuple:
+    """
+    Entrena el modelo con mejoras para imbalance y reproducibilidad.
+    Guarda versión + metadata con feature importances.
+    """
+    df = pd.read_csv(DATASET_PATH, delimiter=";", encoding="latin1", decimal=",")
+    X  = df.iloc[:, 4:24].values
+    y  = df.iloc[:, 24].values
+
+    print(f"Dataset: {X.shape[0]} muestras, {X.shape[1]} features")
+    print(f"Distribución clases: {dict(zip(*np.unique(y, return_counts=True)))}\n")
+
+    # K-Fold con class_weight (mejorado)
+    base_model = RandomForestClassifier(
+        random_state=RANDOM_STATE,
+        class_weight='balanced' if use_balanced else None
+    )
+    cv_results = kfold_validation(base_model, X, y)
+    print(f"CV Accuracy: {cv_results['accuracy_mean']:.4f} ± {cv_results['accuracy_std']:.4f}")
+    print(f"CV F1-macro: {cv_results['f1_macro_mean']:.4f} ± {cv_results['f1_macro_std']:.4f}\n")
+
+    # Hyperparameter tuning with GridSearchCV for better model (improvement)
+    param_grid = {
+        'n_estimators': [100, 150],
+        'max_depth': [None, 10, 15],
+        'min_samples_split': [2, 5],
+        'min_samples_leaf': [1, 2]
+    }
+    grid_search = GridSearchCV(
+        estimator=base_model,
+        param_grid=param_grid,
+        cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE),
+        scoring='f1_macro',
+        n_jobs=-1,
+        verbose=0
+    )
+    grid_search.fit(X, y)
+    best_params = grid_search.best_params_
+    print(f"Best params from GridSearch: {best_params}")
+    print(f"Best CV F1-macro: {grid_search.best_score_:.4f}\n")
+
+    # Final training with best params on full data for production model, but use holdout for reporting
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=RANDOM_STATE, stratify=y
+    )
+    modelo = RandomForestClassifier(
+        **best_params,
+        random_state=RANDOM_STATE,
+        class_weight='balanced' if use_balanced else None
+    )
+    modelo.fit(X_train, y_train)
+
+    y_pred = modelo.predict(X_test)
+    test_acc = accuracy_score(y_test, y_pred)
+    test_f1 = f1_score(y_test, y_pred, average='macro')
+    print(f"Holdout Accuracy: {test_acc:.4f}")
+    print(f"Holdout F1-macro: {test_f1:.4f}")
+    print(classification_report(y_test, y_pred, target_names=["Baja", "Media", "Alta"]))
+
+    # Feature importances
+    importances = dict(zip(FEATURE_NAMES, modelo.feature_importances_))
+    sorted_importances = dict(sorted(importances.items(), key=lambda x: x[1], reverse=True))
+
+    # Versioning
+    if version is None:
+        version = f"v{datetime.now().strftime('%Y%m%d-%H%M')}"
+
+    model_dir = MODELS_DIR / version
+    model_dir.mkdir(parents=True, exist_ok=True)
+
+    model_path = model_dir / "hfma_model.joblib"
+    metadata_path = model_dir / "metadata.json"
+
+    joblib.dump(modelo, model_path)
+
+    # Enhanced metadata with more test metrics for reliability assessment
+    y_pred_full = modelo.predict(X)
+    metadata = {
+        "version": version,
+        "trained_at": datetime.now().isoformat(),
+        "dataset_samples": int(X.shape[0]),
+        "cv_accuracy_mean": round(cv_results['accuracy_mean'], 4),
+        "cv_accuracy_std": round(cv_results['accuracy_std'], 4),
+        "cv_f1_macro_mean": round(cv_results['f1_macro_mean'], 4),
+        "cv_f1_macro_std": round(cv_results['f1_macro_std'], 4),
+        "holdout_accuracy": round(test_acc, 4),
+        "holdout_f1_macro": round(test_f1, 4),
+        "best_params": best_params,
+        "class_distribution": {int(k): int(v) for k, v in dict(zip(*np.unique(y, return_counts=True))).items()},
+        "feature_importances": {k: round(v, 4) for k, v in sorted_importances.items()},
+        "use_class_weight_balanced": use_balanced,
+        "n_estimators": best_params.get('n_estimators', 100),
+        "random_state": RANDOM_STATE,
+        "full_data_accuracy": round(accuracy_score(y, y_pred_full), 4),
+        "full_data_f1_macro": round(f1_score(y, y_pred_full, average='macro'), 4),
+    }
+
+    with open(metadata_path, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2, ensure_ascii=False)
+
+    # Also update the "current" model for backward compatibility
+    joblib.dump(modelo, DATA_MODEL_PATH)
+    print(f"Modelo guardado en versión: {version}")
+    print(f"  - {model_path}")
+    print(f"  - {metadata_path}")
+    print(f"  - Current link actualizado: {DATA_MODEL_PATH}")
+
+    return modelo, version, metadata
+
+
+# Mapeo string → entero para variables categóricas (verificado contra el dataset real)
+CATEGORICAL_MAPS = {
+    "variedad_cacao": {
+        "ICS-95": 0, "Criollo regional": 1, "TSH-565": 2, "Clon regional": 3, "CCN-51": 4
+    },
+    "sombra": {"Baja": 0, "Media": 1, "Alta": 2},
+    "epoca_muestreo": {"Lluviosa": 0, "Seca": 1, "Transición": 2, "Transicián": 2, "Transicion": 2},
+    "textura_suelo": {
+        "Franco arcilloso": 0, "Franco": 1, "Arcilloso": 2, "Arenoso franco": 3, "Franco arenoso": 4
+    },
+    "fertilizacion_fosfatada": {"Baja": 0, "Media": 1, "Alta": 2},
+    "uso_agroquimicos": {"Bajo": 0, "Medio": 1, "Alto": 2},
+    "cobertura_vegetal": {
+        "Sin cobertura": 0, "Cobertura parcial": 1, "Cobertura permanente": 2
+    },
+}
+
+# ── Transformación de entrada ────────────────────────────────────────────────
+def transformar_entrada(datos: dict) -> np.ndarray:
+    """
+    Recibe un dict con los campos crudos del sistema externo,
+    aplica log10 donde corresponde y devuelve el vector listo para predecir.
+
+    Campos esperados (escala original):
+        edad_cacao_anios, variedad_cacao, sombra, epoca_muestreo,
+        textura_suelo, pH, materia_organica_pct, fosforo_ppm,
+        nitrogeno_pct, potasio_cmol_kg, humedad_suelo_pct,
+        temperatura_media_C, precipitacion_mes_mm, fertilizacion_fosfatada,
+        uso_agroquimicos, cobertura_vegetal, esporas_HFMA_100g_suelo,
+        colonizacion_radicular_pct, riqueza_morfotipos, indice_shannon
+    """
+    features = {}
+
+    for campo_crudo, campo_log in LOG_FIELDS.items():
+        val = datos[campo_crudo]
+        if val <= 0:
+            val = 1e-6
+        features[campo_log] = np.log10(val)
+
+    for campo in PASS_FIELDS:
+        val = datos[campo]
+        if campo in CATEGORICAL_MAPS:
+            # Si el valor es una cadena, se mapea. Si ya es numérico, se deja igual.
+            if isinstance(val, str):
+                val_mapped = CATEGORICAL_MAPS[campo].get(val)
+                if val_mapped is None:
+                    # En caso de variaciones de tildes o mayúsculas
+                    val_clean = val.strip()
+                    val_mapped = CATEGORICAL_MAPS[campo].get(val_clean, val)
+                features[campo] = val_mapped
+            else:
+                features[campo] = val
+        else:
+            features[campo] = val
+
+    return np.array([features[col] for col in FEATURE_ORDER], dtype=np.float64).reshape(1, -1)
+
+
+
+# ── Predicción ───────────────────────────────────────────────────────────────
+def predecir(datos: dict, model_version: str = None) -> dict:
+    """
+    Recibe los datos crudos del sistema externo y retorna la predicción.
+    Soporta selección de versión del modelo para reproducibilidad.
+
+    Parámetro
+    ---------
+    datos : dict con los 20 campos (ver transformar_entrada)
+    model_version : opcional, ej "v20250115-1430"
+
+    Retorna
+    -------
+    dict con:
+        clase_predicha  → int (0, 1 o 2)
+        etiqueta        → str ('Baja', 'Media' o 'Alta')
+        probabilidades  → dict {0: p0, 1: p1, 2: p2}
+        confianza       → float (probabilidad de la clase predicha)
+        model_version   → str
+    """
+    import sys
+
+    if model_version:
+        model_path = MODELS_DIR / model_version / "hfma_model.joblib"
+    else:
+        model_path = DATA_MODEL_PATH
+
+    if not model_path.exists():
+        print(f"Modelo {model_path} no encontrado, entrenando versión actual...", file=sys.stderr)
+        _, trained_version, _ = entrenar()
+        model_path = MODELS_DIR / trained_version / "hfma_model.joblib" if model_version is None else model_path
+        if not model_path.exists():
+            model_path = DATA_MODEL_PATH
+
+    modelo = joblib.load(model_path)
+    if not isinstance(modelo, RandomForestClassifier):
+        print("Modelo inválido, reentrenando...", file=sys.stderr)
+        _, trained_version, _ = entrenar()
+        model_path = MODELS_DIR / trained_version / "hfma_model.joblib"
+        modelo = joblib.load(model_path)
+
+    vector = transformar_entrada(datos)
+
+    clase        = int(modelo.predict(vector)[0])
+    proba_arr    = modelo.predict_proba(vector)[0]
+    probabilidades = {int(c): round(float(p), 4) for c, p in zip(modelo.classes_, proba_arr)}
+
+    # Determinar versión usada para trazabilidad
+    used_version = model_version
+    if not used_version:
+        if model_path.parent.name and model_path.parent.name != "data":
+            used_version = model_path.parent.name
+        else:
+            used_version = "v1.0-current"
+
+    return {
+        "clase_predicha":  clase,
+        "etiqueta":        CLASS_LABELS[clase],
+        "probabilidades":  probabilidades,
+        "confianza":       probabilidades[clase],
+        "model_version":   used_version,
+    }
+
+
+# ── Demo y CLI ───────────────────────────────────────────────────────────────
+if __name__ == "__main__":
+    import sys
+    import json
+
+    # Si se detecta entrada por stdin o argumentos, actuar como API CLI
+    # (no sys.stdin.isatty() detecta si se está pasando datos por pipe)
+    if len(sys.argv) > 1 or not sys.stdin.isatty():
+        try:
+            input_data = sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()
+            datos = json.loads(input_data)
+            resultado = predecir(datos)
+            print(json.dumps(resultado))
+            sys.exit(0)
+        except Exception as e:
+            print(json.dumps({"error": str(e)}), file=sys.stderr)
+            sys.exit(1)
+
+    # De lo contrario, ejecutar entrenamiento y demostración interactiva
+    # 1. Entrenar
+    entrenar()
+
+    # 2. Predecir con datos crudos de ejemplo
+    datos_ejemplo = {
+        "edad_cacao_anios":           9.2,
+        "variedad_cacao":             1,
+        "sombra":                     0,
+        "epoca_muestreo":             1,
+        "textura_suelo":              2,
+        "pH":                         5.8,
+        "materia_organica_pct":       3.5,
+        "fosforo_ppm":                18.0,
+        "nitrogeno_pct":              0.22,
+        "potasio_cmol_kg":            0.45,
+        "humedad_suelo_pct":          38.0,
+        "temperatura_media_C":        27.5,
+        "precipitacion_mes_mm":       180.0,
+        "fertilizacion_fosfatada":    1,
+        "uso_agroquimicos":           0,
+        "cobertura_vegetal":          2,
+        "esporas_HFMA_100g_suelo":    120.0,
+        "colonizacion_radicular_pct": 45.0,
+        "riqueza_morfotipos":         5.0,
+        "indice_shannon":             1.38,
+    }
+
+    resultado = predecir(datos_ejemplo)
+
+    print("\n" + "=" * 50)
+    print("RESULTADO DE PREDICCIÓN")
+    print("=" * 50)
+    print(f"  Clase    : {resultado['clase_predicha']} -> {resultado['etiqueta']} abundancia HFMA")
+    print(f"  Confianza: {resultado['confianza']:.1%}")
+    print(f"  Probas   : {resultado['probabilidades']}")
+    print("=" * 50)
+

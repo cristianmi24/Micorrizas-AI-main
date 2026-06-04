@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mockups de Figuras — Micorrizas AI (Documentación)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Playfair+Display:wght@700&amp;display=swap');
+        
+        :root {
+            --primary: #1a5e2a;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-serif {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .mockup-frame {
+            background: white;
+            border: 1px solid #d1d5db;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .mockup-frame:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .figure-header {
+            background: linear-gradient(90deg, #1a5e2a, #2e7d32);
+            color: white;
+        }
+
+        .screenshot-placeholder {
+            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
+            border: 2px dashed #64748b;
+            position: relative;
+        }
+
+        .screenshot-placeholder::before {
+            content: "📸 CAPTURA DE PANTALLA";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #475569;
+            background: white;
+            padding: 4px 14px;
+            border-radius: 9999px;
+            border: 1px solid #64748b;
+            box-shadow: 0 2px 4px rgb(0 0 0 / 0.1);
+        }
+
+        .ui-element {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        .metric-badge {
+            background: #ecfdf5;
+            color: #166534;
+            border: 1px solid #86efac;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .section-label {
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #166534;
+        }
+
+        .app-header {
+            background: #1a5e2a;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 py-8">
+    <div class="max-w-[1280px] mx-auto px-6">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <div class="flex items-center gap-x-3">
+                    <div class="w-11 h-11 bg-emerald-800 rounded-xl flex items-center justify-center">
+                        <i class="fa-solid fa-leaf text-white text-3xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-4xl font-bold tracking-tight text-emerald-900">Micorrizas AI</h1>
+                        <p class="text-emerald-700 text-sm font-medium">Guía de Capturas para Documentación Técnica</p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="inline-flex items-center gap-x-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-emerald-200">
+                    <span class="text-xs font-semibold text-emerald-800">Versión 1.4.1</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-700 text-white rounded-full">Stable Cacao</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white border border-emerald-200 shadow-sm rounded-3xl p-6 mb-8">
+            <div class="flex items-start gap-4">
+                <div class="flex-shrink-0 w-9 h-9 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center">
+                    <i class="fa-solid fa-info-circle text-xl"></i>
+                </div>
+                <div class="text-sm leading-relaxed text-slate-700">
+                    <strong class="font-semibold text-emerald-900">Instrucciones:</strong> 
+                    Ejecuta la aplicación (<code class="bg-emerald-100 px-1.5 py-px rounded font-mono text-xs">npm run dev</code>) y toma capturas de pantalla de las pantallas indicadas. 
+                    Recorta cada imagen al área exacta de la interfaz que se describe. Las imágenes se insertarán en el documento LaTeX como <strong>Figura 1, Figura 2, ..., Figura 9</strong>.
+                    <br><span class="text-emerald-700 font-medium">Recomendación:</span> Usa una resolución de ventana de 1440px o superior y modo claro de la interfaz.
+                </div>
+            </div>
+        </div>
+
+        <!-- FIGURA 1 -->
+        <div class="mb-12">
+            <div class="mockup-frame bg-white">
+                <div class="figure-header px-5 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-x-3">
+                        <span class="font-bold text-lg tracking-tight">Figura 1</span>
+                        <span class="text-emerald-100 text-sm font-medium">Diagrama de Casos de Uso</span>
+                    </div>
+                    <div class="text-xs font-mono bg-white/20 px-3 py-1 rounded">Sección 4</div>
+                </div>
+                <div class="p-6">
+                    <div class="screenshot-placeholder h-[260px] rounded-xl flex flex-col items-center justify-center">
+                        <div class="text-center max-w-xs">
+                            <i class="fa-solid fa-project-diagram text-5xl text-emerald-800/40 mb-3"></i>
+                            <div class="text-sm font-semibold text-emerald-900">Diagrama de Casos de Uso UML</div>
+                            <div class="text-xs text-emerald-700 mt-1">Actores: Investigador, Técnico de campo, Productor + Sistema</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3">
+                            <div class="font-semibold text-emerald-800 mb-1">Qué capturar:</div>
+                            <ul class="text-emerald-700 space-y-0.5">
+                                <li>• Diagrama completo de casos de uso</li>
+                                <li>• Los 4 actores principales</li>
+                                <li>• Casos de uso principales (8–10)</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white border border-emerald-100 rounded-xl p-3">
+                            <div class="font-semibold text-emerald-800 mb-1">Archivo sugerido:</div>
+                            <code class="text-[10px] bg-emerald-900 text-white px-2 py-0.5 rounded">figura_01_casos_uso.png</code>
+                        </div>
+                        <div class="bg-white border border-emerald-100 rounded-xl p-3">
+                            <div class="font-semibold text-emerald-800 mb-1">Fuente recomendada:</div>
+                            <span class="text-emerald-700">public/diagramas.html o Mermaid/PlantUML exportado a PNG de alta resolución</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FIGURA 2 -->
+        <div class="mb-12">
+            <div class="mockup-frame bg-white">
+                <div class="figure-header px-5 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-x-3">
+                        <span class="font-bold text-lg tracking-tight">Figura 2</span>
+                        <span class="text-emerald-100 text-sm font-medium">Interfaz de Ingreso de Variables (RF-01)</span>
+                    </div>
+                    <div class="text-xs font-mono bg-white/20 px-3 py-1 rounded">Sección 5.1</div>
+                </div>
+                <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <!-- Sidebar simulado -->
+                        <div class="lg:col-span-3 bg-slate-900 text-white rounded-xl p-4 text-xs">
+                            <div class="flex items-center gap-x-2 mb-4">
+                                <i class="fa-solid fa-leaf"></i>
+                                <span class="font-bold">Micorrizas AI</span>
+                            </div>
+                            <div class="space-y-1 text-emerald-300 text-[10px]">
+                                <div class="px-3 py-1.5 bg-emerald-800/60 rounded-lg flex items-center gap-x-2"><i class="fa-solid fa-tachometer-alt w-3"></i> <span>Dashboard</span></div>
+                                <div class="px-3 py-1.5 bg-white/10 rounded-lg flex items-center gap-x-2 font-semibold"><i class="fa-solid fa-plus w-3"></i> <span>Nueva Predicción</span></div>
+                                <div class="px-3 py-1.5 text-white/70 flex items-center gap-x-2"><i class="fa-solid fa-history w-3"></i> <span>Historial</span></div>
+                                <div class="px-3 py-1.5 text-white/70 flex items-center gap-x-2"><i class="fa-solid fa-database w-3"></i> <span>Datasets</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Formulario principal -->
+                        <div class="lg:col-span-9">
+                            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-inner">
+                                <div class="mb-4">
+                                    <div class="font-bold text-xl text-emerald-900">Nueva Predicción</div>
+                                    <div class="text-xs text-slate-500">Ingrese las 20 variables del suelo rizosférico</div>
+                                </div>
+
+                                <!-- Campos simulados -->
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    <div>
+                                        <div class="text-[10px] font-semibold text-slate-500 mb-1">Textura del suelo</div>
+                                        <div class="ui-element px-3 py-1.5 text-sm">Franco arcilloso</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-semibold text-slate-500 mb-1">pH</div>
+                                        <div class="ui-element px-3 py-1.5 text-sm font-mono">5.8</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-semibold text-slate-500 mb-1">Materia orgánica (%)</div>
+                                        <div class="ui-element px-3 py-1.5 text-sm font-mono">3,4</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-semibold text-slate-500 mb-1">Fósforo (ppm)</div>
+                                        <div class="ui-element px-3 py-1.5 text-sm font-mono">18</div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 pt-4 border-t flex items-center justify-between">
+                                    <div class="flex items-center gap-x-2">
+                                        <div class="px-4 py-2 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 transition-colors text-white rounded-xl cursor-pointer inline-flex items-center gap-x-2">
+                                            <i class="fa-solid fa-play"></i> 
+                                            <span class="font-bold">EJECUTAR PREDICCIÓN</span>
+                                        </div>
+                                        <div class="text-xs text-slate-400">o presiona Ctrl + Enter</div>
+                                    </div>
+                                    <div class="text-xs px-3 py-1 bg-amber-100 text-amber-700 rounded-lg font-medium">20 variables completadas</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-xs bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
+                        <strong class="text-emerald-800">Área a capturar:</strong> Todo el formulario de <strong>NewPredictionForm</strong> con al menos 6–8 campos visibles + botón grande de envío. 
+                        Idealmente mostrar el estado "listo para predecir".
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FIGURA 3 -->
+        <div class="mb-12">
+            <div class="mockup-frame bg-white">
+                <div class="figure-header px-5 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-x-3">
+                        <span class="font-bold text-lg tracking-tight">Figura 3</span>
+                        <span class="text-emerald-100 text-sm font-medium">Panel de Resultados en Tiempo Real (RF-02)</span>
+                    </div>
+                    <div class="text-xs font-mono bg-white/20 px-3 py-1 rounded">Sección 5.2</div>
+                </div>
+                <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        
+                        <!-- Gauge circular simulado -->
+                        <div class="lg:col-span-5 bg-white border border-emerald-100 rounded-2xl p-5">
+                            <div class="text-xs font-bold tracking-wider text-emerald-700 mb-2">NIVEL DE COLONIZACIÓN MICORRÍZICA</div>
+                            
+                            <div class="flex justify-center my-3">
+                                <div class="relative w-[140px] h-[140px]">
+                                    <!-- Círculo de fondo -->
+                                    <svg width="140" height="140" class="transform -rotate-90">
+                                        <circle cx="70" cy="70" r="58" fill="none" stroke="#e2e8f0" stroke-width="12"/>
+                                        <circle cx="70" cy="70" r="58" fill="none" stroke="#166534" stroke-width="12" 
+                                                stroke-dasharray="364.4" stroke-dashoffset="58"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                        <div class="font-bold text-6xl text-emerald-900 tabular-nums">87</div>
+                                        <div class="text-xs font-extrabold -mt-1 tracking-[1px] text-emerald-700">COLONIZADO</div>
+                                        <div class="mt-2 px-4 py-0.5 rounded-full bg-emerald-700 text-white text-xs font-bold tracking-wider">ALTA</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center text-xs">
+                                <div class="text-emerald-800 font-bold">Confianza del modelo</div>
+                                <div class="font-mono text-2xl font-black text-emerald-900">94%</div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7">
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                                <div class="font-bold mb-3 text-sm">Interpretación Científica (resumen)</div>
+                                <div class="text-xs text-slate-600 leading-relaxed line-clamp-4">
+                                    El lote analizado exhibe una abundancia biológica de micorrizas clasificada como "ALTA". Este nivel de colonización (87%) aporta una base excelente para la absorción de nutrientes...
+                                </div>
+                                
+                                <div class="mt-4 pt-3 border-t">
+                                    <div class="text-xs font-bold text-emerald-700 mb-1">RECOMENDACIONES</div>
+                                    <div class="space-y-1 text-xs">
+                                        <div class="flex gap-2"><span class="font-mono text-emerald-700">01</span> Mantener aporte de materia orgánica.</div>
+                                        <div class="flex gap-2"><span class="font-mono text-emerald-700">02</span> Dosificar fertilización fosfatada racionalmente.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-xs bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                        <strong>Capturar:</strong> Vista completa de <strong>PredictionResults</strong> mostrando el gauge circular grande, la categoría ALTA/MEDIA/BAJA, el porcentaje de confianza y al menos 2–3 recomendaciones.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FIGURAS 4, 5 y 6 en fila -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            
+            <!-- Figura 4 -->
+            <div class="mockup-frame">
+                <div class="px-4 py-2.5 bg-emerald-800 text-white text-sm flex items-center justify-between">
+                    <span><strong>Figura 4</strong> — Gráficos y Distribución</span>
+                </div>
+                <div class="p-4">
+                    <div class="screenshot-placeholder h-44 rounded-xl"></div>
+                    <div class="text-[10px] mt-3 text-emerald-700">
+                        Capturar: <strong>StatisticsView</strong> o panel de resultados con barras de distribución de géneros (Glomus, Acaulospora, Gigaspora, Scutellospora), histograma de clases o timeline.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Figura 5 -->
+            <div class="mockup-frame">
+                <div class="px-4 py-2.5 bg-emerald-800 text-white text-sm flex items-center justify-between">
+                    <span><strong>Figura 5</strong> — Simulador ROC</span>
+                </div>
+                <div class="p-4">
+                    <div class="screenshot-placeholder h-44 rounded-xl"></div>
+                    <div class="text-[10px] mt-3 text-emerald-700">
+                        Capturar: <strong>StatisticsView → Simulador ROC interactivo</strong>. Mostrar slider de umbral + gráfico de barras que cambia según el valor del threshold.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Figura 6 -->
+            <div class="mockup-frame">
+                <div class="px-4 py-2.5 bg-emerald-800 text-white text-sm flex items-center justify-between">
+                    <span><strong>Figura 6</strong> — Interpretación Gemini</span>
+                </div>
+                <div class="p-4">
+                    <div class="screenshot-placeholder h-44 rounded-xl"></div>
+                    <div class="text-[10px] mt-3 text-emerald-700">
+                        Capturar: Bloque de <strong>Interpretación Científica</strong> en PredictionResults. Ideal con el badge <span class="font-bold">"Reporte de IA Gemini"</span> visible.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Figura 7 -->
+        <div class="mb-12">
+            <div class="mockup-frame">
+                <div class="figure-header px-5 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-x-3">
+                        <span class="font-bold text-lg tracking-tight">Figura 7</span>
+                        <span class="text-emerald-100 text-sm font-medium">Recomendaciones Personalizadas (RF-06)</span>
+                    </div>
+                    <div class="text-xs font-mono bg-white/20 px-3 py-1 rounded">Sección 5.6</div>
+                </div>
+                <div class="p-6">
+                    <div class="bg-white border border-emerald-100 rounded-2xl p-5">
+                        <div class="uppercase text-xs font-extrabold tracking-widest text-emerald-700 mb-3">Recomendaciones Agronómicas</div>
+                        
+                        <div class="space-y-3">
+                            <div class="flex gap-3 items-start">
+                                <div class="w-6 h-6 rounded bg-emerald-900 text-white flex items-center justify-center flex-shrink-0 text-xs font-black">01</div>
+                                <div class="text-sm leading-tight">Reducir el uso de agroquímicos de amplio espectro (herbicidas, fungicidas sistémicos).</div>
+                            </div>
+                            <div class="flex gap-3 items-start">
+                                <div class="w-6 h-6 rounded bg-emerald-900 text-white flex items-center justify-center flex-shrink-0 text-xs font-black">02</div>
+                                <div class="text-sm leading-tight">Incorporar abonos orgánicos estables: compost, gallinaza tratada o mulching.</div>
+                            </div>
+                            <div class="flex gap-3 items-start">
+                                <div class="w-6 h-6 rounded bg-emerald-900 text-white flex items-center justify-center flex-shrink-0 text-xs font-black">03</div>
+                                <div class="text-sm leading-tight">Mejorar la cobertura vegetal viva y sombra regulada para estabilizar la humedad del suelo.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-xs text-emerald-700">Capturar la sección completa de recomendaciones numeradas (3–5 ítems) en la vista de resultados.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Figuras 8 y 9 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Figura 8 -->
+            <div class="mockup-frame">
+                <div class="px-5 py-3 bg-emerald-800 text-white flex items-center justify-between">
+                    <div><span class="font-bold">Figura 8</span> — Gestión de Lotes e Historial (RF-07)</div>
+                </div>
+                <div class="p-5">
+                    <div class="screenshot-placeholder h-[200px] rounded-2xl flex items-center justify-center">
+                        <div class="text-center">
+                            <i class="fa-solid fa-table text-4xl text-emerald-900/30"></i>
+                            <div class="mt-2 text-xs font-semibold">Lista de predicciones / tabla de historial</div>
+                        </div>
+                    </div>
+                    <div class="text-xs mt-3">Capturar <strong>HistoryList</strong> o el Dashboard con la tabla de predicciones recientes + botones de exportación y selección.</div>
+                </div>
+            </div>
+
+            <!-- Figura 9 -->
+            <div class="mockup-frame">
+                <div class="px-5 py-3 bg-emerald-800 text-white flex items-center justify-between">
+                    <div><span class="font-bold">Figura 9</span> — Reentrenamiento Dinámico (RF-08)</div>
+                </div>
+                <div class="p-5">
+                    <div class="screenshot-placeholder h-[200px] rounded-2xl flex items-center justify-center">
+                        <div class="text-center">
+                            <i class="fa-solid fa-upload text-4xl text-emerald-900/30"></i>
+                            <div class="mt-2 text-xs font-semibold">Zona de carga de CSV + consola de logs</div>
+                        </div>
+                    </div>
+                    <div class="text-xs mt-3">Capturar la pantalla completa de <strong>DatasetManagement</strong>: zona drag-and-drop, lista de logs tipo terminal y botón de reentrenamiento.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-10 border-t pt-6 text-xs text-emerald-700 flex items-center justify-between">
+            <div>Archivos generados para la documentación de <strong>Micorrizas AI</strong></div>
+            <div class="font-mono">v1.4.1 • 2026</div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..900;1,8..60,300..900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+
+  /* Semantic colors - values come from :root / .dark CSS vars for runtime theming */
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-container: var(--color-primary-container);
+  --color-on-primary-container: var(--color-on-primary-container);
+
+  --color-secondary: var(--color-secondary);
+  --color-on-secondary: var(--color-on-secondary);
+  --color-secondary-container: var(--color-secondary-container);
+  --color-on-secondary-container: var(--color-on-secondary-container);
+
+  --color-background: var(--color-background);
+  --color-surface-container-lowest: var(--color-surface-container-lowest);
+  --color-surface-container-low: var(--color-surface-container-low);
+  --color-surface-container: var(--color-surface-container);
+  --color-surface-container-high: var(--color-surface-container-high);
+  --color-surface-container-highest: var(--color-surface-container-highest);
+
+  --color-on-surface: var(--color-on-surface);
+  --color-on-surface-variant: var(--color-on-surface-variant);
+
+  --color-outline-variant: var(--color-outline-variant);
+  --color-outline: var(--color-outline);
+
+  --color-tertiary-fixed: var(--color-tertiary-fixed);
+  --color-on-tertiary-fixed-variant: var(--color-on-tertiary-fixed-variant);
+  --color-secondary-fixed: var(--color-secondary-fixed);
+  --color-on-secondary-fixed: var(--color-on-secondary-fixed);
+}
+
+/* ============================================
+   Light Theme (default) — Agronomic Forest
+   ============================================ */
+:root {
+  --color-primary: #061b0e;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #1b3022;
+  --color-on-primary-container: #819986;
+
+  --color-secondary: #4a654f;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #c9e7cc;
+  --color-on-secondary-container: #4e6953;
+
+  --color-background: #fbf9f5;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f5f3ef;
+  --color-surface-container: #efeeea;
+  --color-surface-container-high: #eae8e4;
+  --color-surface-container-highest: #e4e2de;
+
+  --color-on-surface: #1b1c1a;
+  --color-on-surface-variant: #434843;
+
+  --color-outline-variant: #c3c8c1;
+  --color-outline: #737973;
+
+  --color-tertiary-fixed: #e2f1e4;
+  --color-on-tertiary-fixed-variant: #2d4533;
+  --color-secondary-fixed: #eef5ef;
+  --color-on-secondary-fixed: #3d5440;
+}
+
+/* ============================================
+   Dark Theme — Forest Night (coherent with brand)
+   ============================================ */
+.dark {
+  --color-primary: #a8c9ad;
+  --color-on-primary: #0c140f;
+  --color-primary-container: #1f3729;
+  --color-on-primary-container: #c9e7cc;
+
+  --color-secondary: #8fb293;
+  --color-on-secondary: #0f1913;
+  --color-secondary-container: #253d2c;
+  --color-on-secondary-container: #c4e0c8;
+
+  --color-background: #0d1210;
+  --color-surface-container-lowest: #121916;
+  --color-surface-container-low: #171f1b;
+  --color-surface-container: #1e2722;
+  --color-surface-container-high: #25312b;
+  --color-surface-container-highest: #2d3a33;
+
+  --color-on-surface: #e6e8e5;
+  --color-on-surface-variant: #a8b0a9;
+
+  --color-outline-variant: #3f4943;
+  --color-outline: #5d665f;
+
+  --color-tertiary-fixed: #1e3325;
+  --color-on-tertiary-fixed-variant: #a8c9ad;
+  --color-secondary-fixed: #1f3326;
+  --color-on-secondary-fixed: #a8c0ab;
+}
+
+/* Base html color scheme hint */
+html {
+  color-scheme: light dark;
+}
+
+/* Ensure root background and text follow the theme vars */
+html, body {
+  background-color: var(--color-background);
+  color: var(--color-on-surface);
+}
+
+/* Hard-working smooth visual micro-interactions */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom accent range sliders */
+input[type="range"]::-webkit-slider-thumb {
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--color-secondary);
+  cursor: pointer;
+  appearance: none;
+  margin-top: -6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 4px;
+  background: var(--color-surface-container-high);
+  border-radius: 2px;
+}
