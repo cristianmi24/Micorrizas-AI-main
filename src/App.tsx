@@ -20,7 +20,6 @@ import { PredictionRequest, PredictionResult, SoilSampleUpload } from './types';
 import { 
   fetchPredictions,
   fetchBatches,
-  simulatePrediction 
 } from './utils';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -190,66 +189,102 @@ export default function App() {
       }
     }, 450);
 
-    // 1. Calculate standard physical prediction simulation rate
-    const simulatedResult = simulatePrediction(inputs);
+    // Generate ids locally (non-predictive)
+    const predictionId = `res-${Date.now().toString().slice(-4)}`;
+    const sampleId = inputs.id || `MC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const variety = inputs.crop?.variedadPrincipal || 'Desconocida';
+
+    let result: any = null;
 
     try {
-      // 2. Query our custom express server endpoint (protegido con JWT)
+      // Call backend (now the single source of truth for all predictive logic - no more client simulation duplication)
       const response = await authFetch('/api/predict', {
         method: 'POST',
         body: JSON.stringify({
           inputs,
-          colonizationLevel: simulatedResult.colonizationLevel,
-          abundanceCategory: simulatedResult.abundanceCategory,
-          breakDown: simulatedResult.generaBreakdown,
           // Datos de identificación para guardar en MySQL
-          predictionId: simulatedResult.id,
-          sampleId: simulatedResult.sampleId,
-          variety: simulatedResult.variety,
+          predictionId,
+          sampleId,
+          variety,
         })
       });
 
       if (response.ok) {
         const payload = await response.json();
         
-        // Aplicar la predicción real del modelo de Python si está disponible
-        if (payload && payload.realPrediction) {
-          simulatedResult.abundanceCategory = payload.realPrediction.etiqueta;
-          simulatedResult.modelConfidence = Math.round(payload.realPrediction.confianza * 100);
-        }
+        // Build the full result from backend response (Python RF + Gemini or fallback)
+        result = {
+          id: predictionId,
+          sampleId,
+          date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
+          variety,
+          colonizationLevel: payload.realPrediction?.colonizationLevel || 40,
+          abundanceCategory: payload.realPrediction?.etiqueta || 'Media',
+          modelConfidence: payload.realPrediction ? Math.round(payload.realPrediction.confianza * 100) : 85,
+          generaBreakdown: payload.realPrediction?.generaBreakdown || { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 },
+          recommendations: payload.recommendations || [],
+          scientificInterpretation: payload.scientificInterpretation || '',
+          inputs,
+          modelVersion: payload.modelVersion || payload.realPrediction?.model_version || 'v1.0',
+        };
 
         if (payload && !payload.useFallback) {
-          // Gemini API returned an authentic expert report! Re-bind details
-          simulatedResult.scientificInterpretation = payload.scientificInterpretation;
-          if (payload.recommendations && Array.isArray(payload.recommendations)) {
-            simulatedResult.recommendations = payload.recommendations;
-          }
           setLastPredIsAi(true);
         } else {
           setLastPredIsAi(false);
         }
       } else {
         setLastPredIsAi(false);
+        // Fallback minimal result if API fails
+        result = {
+          id: predictionId,
+          sampleId,
+          date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
+          variety,
+          colonizationLevel: 40,
+          abundanceCategory: 'Media',
+          modelConfidence: 80,
+          generaBreakdown: { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 },
+          recommendations: ['Consulte con un agrónomo local para recomendaciones específicas.'],
+          scientificInterpretation: 'No se pudo obtener interpretación detallada en este momento.',
+          inputs,
+          modelVersion: 'v1.0-fallback',
+        };
       }
     } catch (error) {
-      console.warn('API connection refused or timed out. Falling back to high-grade local simulation report.');
+      console.warn('API connection refused or timed out. Using fallback result.');
       setLastPredIsAi(false);
+      result = {
+        id: predictionId,
+        sampleId,
+        date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
+        variety,
+        colonizationLevel: 40,
+        abundanceCategory: 'Media',
+        modelConfidence: 75,
+        generaBreakdown: { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 },
+        recommendations: ['Error de conexión. Intente nuevamente o consulte soporte.'],
+        scientificInterpretation: 'Predicción no disponible por error de red.',
+        inputs,
+        modelVersion: 'v1.0-error',
+      };
     } finally {
       clearInterval(interval);
 
       // Recargar historial completo desde MySQL (la predicción ya fue guardada en el backend)
       const refreshed = await fetchPredictions();
-      // Si MySQL aún no está disponible, al menos mostrar la predicción simulada localmente
       if (refreshed.length > 0) {
         setPredictions(refreshed);
-      } else {
+      } else if (result) {
         setPredictions(prev => {
-          const alreadyExists = prev.some(p => p.id === simulatedResult.id);
-          return alreadyExists ? prev : [simulatedResult, ...prev];
+          const alreadyExists = prev.some(p => p.id === result.id);
+          return alreadyExists ? prev : [result, ...prev];
         });
       }
 
-      setSelectedPredictionId(simulatedResult.id);
+      if (result) {
+        setSelectedPredictionId(result.id);
+      }
       setIsLoading(false);
       setActiveTab('results');
     }

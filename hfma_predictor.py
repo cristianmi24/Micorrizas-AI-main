@@ -298,12 +298,62 @@ def predecir(datos: dict, model_version: str = None) -> dict:
         else:
             used_version = "v1.0-current"
 
+    # ── Compute genera breakdown (heuristic logic moved here to be the single source of truth, avoiding duplication with frontend)
+    glomosShare = 40.0
+    acaulosporaShare = 35.0
+    gigasporaShare = 18.0
+    scutellosporaShare = 7.0
+
+    ph = float(datos.get('pH', 6.0))
+    if ph < 5.2:
+        acaulosporaShare += 15.0
+        glomosShare -= 12.0
+    elif ph > 6.5:
+        glomosShare += 15.0
+        acaulosporaShare -= 12.0
+
+    textura = str(datos.get('textura_suelo', '')).lower()
+    if 'arenoso' in textura:
+        gigasporaShare += 7.0
+        scutellosporaShare += 3.0
+        glomosShare -= 10.0
+
+    agro = str(datos.get('uso_agroquimicos', '')).lower()
+    if 'alto' in agro or 'medio' in agro:
+        acaulosporaShare += 10.0
+        glomosShare -= 10.0
+
+    totalShare = glomosShare + acaulosporaShare + gigasporaShare + scutellosporaShare
+    generaBreakdown = {
+        "glomus": round((glomosShare / totalShare) * 100, 1),
+        "acaulospora": round((acaulosporaShare / totalShare) * 100, 1),
+        "gigaspora": round((gigasporaShare / totalShare) * 100, 1),
+        "scutellospora": round((scutellosporaShare / totalShare) * 100, 1),
+    }
+
+    # Simple colonization estimate (for prompt and saving; in real use the RF drives the category)
+    # (ported minimal from heuristic to avoid frontend logic)
+    base_col = 40.0
+    if 'franco' in textura and 'arcilloso' not in textura and 'arenoso' not in textura:
+        base_col = 50.0
+    elif 'arcilloso' in textura and 'franco' in textura:
+        base_col = 45.0
+    ph_factor = max(-15, min(10, (6.2 - abs(ph - 6.2)) * 5 ))
+    p_factor = 5 if ph < 15 else (0 if ph < 25 else (-8 if ph < 40 else -18))
+    mo = float(datos.get('materia_organica_pct', 3))
+    mo_factor = min((mo - 2.5) * 3, 10)
+    cov = str(datos.get('cobertura_vegetal', '')).lower()
+    cov_factor = 8 if 'permanente' in cov else (4 if 'parcial' in cov else -5)
+    colonizationLevel = max(8.0, min(95.0, base_col + ph_factor + p_factor + mo_factor + cov_factor ))
+
     return {
         "clase_predicha":  clase,
         "etiqueta":        CLASS_LABELS[clase],
         "probabilidades":  probabilidades,
         "confianza":       probabilidades[clase],
         "model_version":   used_version,
+        "colonizationLevel": round(colonizationLevel, 1),
+        "generaBreakdown": generaBreakdown,
     }
 
 

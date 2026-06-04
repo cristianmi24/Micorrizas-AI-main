@@ -121,17 +121,13 @@ function runPythonPrediction(inputs: any): Promise<any> {
   });
 }
 
-// ── Usuarios hardcodeados (seed) con contraseñas hasheadas con bcrypt ─────────
-const INITIAL_USERS = [
-  { email: 'cristianmiguel0424@gmail.com', name: 'Cristian Miguel', password: 'cristian2404' },
-  { email: 'manuelcaro@correo.unicordoba.edu.co', name: 'Manuel Caro', password: 'manuel2026' },
-  { email: 'dcogolloroldan42@correo.unicordoba.edu.co', name: 'Daniela Cogollo Roldan', password: 'daniela2026' },
-];
-
+// ── Asegura la tabla de usuarios (sin hardcodear credenciales por seguridad) ─────────
+// Los usuarios ya fueron sembrados (quemados) en la base de datos en línea.
+// No se incluyen contraseñas en el código fuente.
 async function seedInitialUsers() {
   const db = getDB();
   try {
-    // Ensure table exists (idempotent)
+    // Ensure table exists (idempotent) - no user data hardcoded here
     await db.execute(`
       CREATE TABLE IF NOT EXISTS users (
         id            INT AUTO_INCREMENT PRIMARY KEY,
@@ -141,23 +137,9 @@ async function seedInitialUsers() {
         created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
-
-    for (const u of INITIAL_USERS) {
-      const [rows] = await db.query<mysql.RowDataPacket[]>(
-        'SELECT id FROM users WHERE email = ?',
-        [u.email]
-      );
-      if (rows.length === 0) {
-        const hash = await bcrypt.hash(u.password, 10); // 10 rounds, secure
-        await db.execute(
-          'INSERT INTO users (email, password_hash, name) VALUES (?, ?, ?)',
-          [u.email, hash, u.name]
-        );
-        console.log(`[AUTH] Usuario seed creado: ${u.email}`);
-      }
-    }
+    console.log('[AUTH] Tabla de usuarios asegurada (sin sembrar credenciales en código).');
   } catch (err: any) {
-    console.error('[AUTH] Error seeding users:', err.message);
+    console.error('[AUTH] Error ensuring users table:', err.message);
   }
 }
 
@@ -279,23 +261,26 @@ async function startServer() {
   // ── POST /api/predict (protegido) ─────────────────────────────────────────
   app.post('/api/predict', authenticateToken, async (req: any, res) => {
     try {
-      const { inputs, colonizationLevel, abundanceCategory, breakDown, predictionId, sampleId, variety } = req.body;
+      const { inputs, predictionId, sampleId, variety } = req.body;
 
       // 1. Ejecutar predicción real de Python (con soporte de versión para reproducibilidad)
-      let realCategory = abundanceCategory;
+      // Ahora el Python devuelve también colonizationLevel y generaBreakdown (lógica movida aquí para eliminar duplicación con frontend)
+      let realCategory = 'Media';
       let realConfidence = 0.95;
       let pythonResult: any = null;
       let usedModelVersion = 'v1.0-current';
+      let colonizationLevel = 40.0;
+      let breakDown = { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 };
 
       try {
         console.log('Ejecutando modelo RandomForest en Python...');
-        // Llamamos al predictor con la data cruda (el spawn usa el CLI que llama predecir)
-        // Para mejor control, podemos modificar para pasar version, pero por ahora usamos latest
         pythonResult = await runPythonPrediction(inputs);
         if (pythonResult?.etiqueta) {
           realCategory = pythonResult.etiqueta;
           realConfidence = pythonResult.confianza;
           usedModelVersion = pythonResult.model_version || usedModelVersion;
+          if (pythonResult.colonizationLevel) colonizationLevel = pythonResult.colonizationLevel;
+          if (pythonResult.generaBreakdown) breakDown = pythonResult.generaBreakdown;
           console.log(`ML Result: ${pythonResult.clase_predicha} (${realCategory}), conf=${realConfidence}, version=${usedModelVersion}`);
         }
       } catch (mlErr: any) {
