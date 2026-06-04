@@ -3,6 +3,13 @@ dist
 .git
 .env
 .env.local
+.env.*.local
 .gemini
 *.log
-*.joblib
+__pycache__
+*.pyc
+*.pyo
+mockups_figuras_documentacion.html
+# *.joblib intentionally allowed (small) so committed models are in context.
+# A compatible model is anyway (re)trained fresh during `docker build` using the exact
+# scikit-learn version present in the image (see Dockerfile pre-train step).

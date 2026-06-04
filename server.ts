@@ -121,13 +121,14 @@ function runPythonPrediction(inputs: any): Promise<any> {
   });
 }
 
-// ── Asegura la tabla de usuarios (sin hardcodear credenciales por seguridad) ─────────
-// Los usuarios ya fueron sembrados (quemados) en la base de datos en línea.
-// No se incluyen contraseñas en el código fuente.
-async function seedInitialUsers() {
+// ── Asegura el esquema completo de tablas (idempotente) ─────────────────────
+// Esto hace que el contenedor Docker sea más fácil de usar "out of the box"
+// incluso si no se ejecutó schema.sql manualmente contra la BD.
+// (schema.sql sigue siendo la fuente de verdad recomendada para prod).
+async function ensureDatabaseSchema() {
   const db = getDB();
   try {
-    // Ensure table exists (idempotent) - no user data hardcoded here
+    // users (for auth) - no hardcoded creds
     await db.execute(`
       CREATE TABLE IF NOT EXISTS users (
         id            INT AUTO_INCREMENT PRIMARY KEY,
@@ -137,9 +138,78 @@ async function seedInitialUsers() {
         created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    console.log('[AUTH] Tabla de usuarios asegurada (sin sembrar credenciales en código).');
+
+    // batches (dataset uploads / retrains)
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS batches (
+        batch_id        VARCHAR(50) PRIMARY KEY,
+        date            DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        samples_count   INT         NOT NULL DEFAULT 0,
+        status          VARCHAR(20) NOT NULL DEFAULT 'Processed'
+      )
+    `);
+
+    // predictions (main ML results)
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS predictions (
+        id                        VARCHAR(50)  PRIMARY KEY,
+        sample_id                 VARCHAR(50)  NOT NULL,
+        date                      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        variety                   VARCHAR(100) NOT NULL,
+        colonization_level        FLOAT        NOT NULL,
+        abundance_category        VARCHAR(20)  NOT NULL,
+        model_confidence          FLOAT        NOT NULL,
+        glomus_pct                FLOAT        NOT NULL DEFAULT 0,
+        acaulospora_pct           FLOAT        NOT NULL DEFAULT 0,
+        gigaspora_pct             FLOAT        NOT NULL DEFAULT 0,
+        scutellospora_pct         FLOAT        NOT NULL DEFAULT 0,
+        recommendations           TEXT,
+        scientific_interpretation TEXT,
+        edad_cacao_anios          FLOAT,
+        variedad_cacao            VARCHAR(100),
+        sombra                    VARCHAR(20),
+        epoca_muestreo            VARCHAR(50),
+        textura_suelo             VARCHAR(100),
+        pH                        FLOAT,
+        materia_organica_pct      FLOAT,
+        fosforo_ppm               FLOAT,
+        nitrogeno_pct             FLOAT,
+        potasio_cmol_kg           FLOAT,
+        humedad_suelo_pct         FLOAT,
+        temperatura_media_C       FLOAT,
+        precipitacion_mes_mm      FLOAT,
+        fertilizacion_fosfatada   VARCHAR(20),
+        uso_agroquimicos          VARCHAR(20),
+        cobertura_vegetal         VARCHAR(50),
+        esporas_HFMA_100g_suelo   INT,
+        colonizacion_radicular_pct FLOAT,
+        riqueza_morfotipos        FLOAT,
+        indice_shannon            FLOAT,
+        created_at                DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        model_version             VARCHAR(20)  DEFAULT 'v1.0',
+        operator_email            VARCHAR(255),
+        INDEX idx_date (date),
+        INDEX idx_variety (variety),
+        INDEX idx_abundance (abundance_category),
+        INDEX idx_model_version (model_version)
+      )
+    `);
+
+    // audit logs (governance)
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS audit_logs (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        timestamp     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        action        VARCHAR(50) NOT NULL,
+        actor_email   VARCHAR(255),
+        details       JSON,
+        ip_address    VARCHAR(45)
+      )
+    `);
+
+    console.log('[DB] Esquema completo asegurado (users, batches, predictions, audit_logs).');
   } catch (err: any) {
-    console.error('[AUTH] Error ensuring users table:', err.message);
+    console.error('[DB] Error ensuring schema:', err.message);
   }
 }
 
@@ -149,8 +219,8 @@ async function startServer() {
 
   app.use(express.json({ limit: '10mb' }));
 
-  // Seed secure users on startup (bcrypt hashed, only once)
-  await seedInitialUsers();
+  // Ensure full DB schema on startup (makes Docker / first-run easier; idempotent)
+  await ensureDatabaseSchema();
 
   // ── GET /api/predictions ───────────────────────────────────────────────────
   app.get('/api/predictions', async (_req, res) => {
