@@ -5,7 +5,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { 
-  ChevronRight, 
   MapPin, 
   Trash2, 
   Cpu, 
@@ -21,13 +20,24 @@ import {
   Database
 } from 'lucide-react';
 import { PredictionRequest } from '../types';
+import PredictionNavigation from './PredictionNavigation';
 
 interface NewPredictionFormProps {
   onSubmit: (inputs: PredictionRequest) => void;
   isLoading: boolean;
+  onBack: () => void;
 }
 
-export default function NewPredictionForm({ onSubmit, isLoading }: NewPredictionFormProps) {
+const predictionShortcuts = [
+  { id: 'prediction-soil', label: 'Suelo' },
+  { id: 'prediction-weather', label: 'Clima' },
+  { id: 'prediction-management', label: 'Manejo' },
+  { id: 'prediction-crop', label: 'Cultivo' },
+  { id: 'prediction-biology', label: 'Biología' },
+  { id: 'prediction-submit', label: 'Predecir' },
+];
+
+export default function NewPredictionForm({ onSubmit, isLoading, onBack }: NewPredictionFormProps) {
   // Controlled fields state
   const [texturaSuelo, setTexturaSuelo] = useState<string>('');
   const [pH, setPH] = useState<string>('');
@@ -58,7 +68,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    formRef.current?.querySelector('select')?.focus();
+    formRef.current?.querySelector('select')?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
@@ -278,12 +288,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
 
   return (
     <div className="space-y-8 animate-fade-in" id="predictive-model-form">
-      {/* Navigation Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-secondary uppercase">
-        <span className="cursor-pointer">Panel de Control</span>
-        <ChevronRight className="w-4 h-4 text-outline" />
-        <span className="text-primary font-bold">Nuevo Análisis</span>
-      </nav>
+      <PredictionNavigation current="Nueva predicción" onBack={onBack} shortcuts={predictionShortcuts} />
 
       {/* Page Header */}
       <div className="border-b border-outline-variant/30 pb-6">
@@ -319,7 +324,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
               <span className="p-1.5 rounded bg-secondary-container text-on-secondary-container">
                 <Compass className="w-5 h-5" />
               </span>
-              <h2 className="text-xs font-bold tracking-wider text-secondary uppercase">
+              <h2 id="prediction-soil" tabIndex={-1} className="scroll-mt-5 text-xs font-bold tracking-wider text-secondary uppercase">
                 Propiedades del suelo
               </h2>
             </div>
@@ -476,7 +481,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
               <span className="p-1.5 rounded bg-secondary-container text-on-secondary-container">
                 <Sun className="w-5 h-5" />
               </span>
-              <h2 className="text-xs font-bold tracking-wider text-secondary uppercase">
+              <h2 id="prediction-weather" tabIndex={-1} className="scroll-mt-5 text-xs font-bold tracking-wider text-secondary uppercase">
                 Factores climáticos
               </h2>
             </div>
@@ -549,7 +554,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
               <span className="p-1.5 rounded bg-secondary-container text-on-secondary-container">
                 <Sprout className="w-5 h-5" />
               </span>
-              <h2 className="text-xs font-bold tracking-wider text-secondary uppercase">
+              <h2 id="prediction-management" tabIndex={-1} className="scroll-mt-5 text-xs font-bold tracking-wider text-secondary uppercase">
                 Manejo del cultivo
               </h2>
             </div>
@@ -631,7 +636,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
               <span className="p-1.5 rounded bg-secondary-container text-on-secondary-container">
                 <Sprout className="w-5 h-5" />
               </span>
-              <h2 className="text-xs font-bold tracking-wider text-secondary uppercase">
+              <h2 id="prediction-crop" tabIndex={-1} className="scroll-mt-5 text-xs font-bold tracking-wider text-secondary uppercase">
                 Información del cultivo
               </h2>
             </div>
@@ -711,7 +716,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
               <span className="p-1.5 rounded bg-primary-container text-on-primary-container">
                 <Layers className="w-5 h-5 animate-pulse" />
               </span>
-              <h2 className="text-xs font-bold tracking-wider text-secondary uppercase">
+              <h2 id="prediction-biology" tabIndex={-1} className="scroll-mt-5 text-xs font-bold tracking-wider text-secondary uppercase">
                 Variables biológicas
               </h2>
             </div>
@@ -807,6 +812,7 @@ export default function NewPredictionForm({ onSubmit, isLoading }: NewPrediction
           </button>
           
           <button 
+            id="prediction-submit"
             type="submit"
             className="flex items-center justify-center gap-2 px-8 py-3 rounded-lg bg-primary text-on-primary font-sans text-sm font-semibold shadow-md hover:bg-opacity-95 active:scale-95 transition-all outline-none cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shrink-0"
             disabled={isLoading}

@@ -1,15 +1,26 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CloudSun, Layers, Leaf, Sprout } from 'lucide-react';
 import './PredictionLoading.css';
 
 export default function PredictionLoading({ sampleId }: { sampleId: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
-    return () => dialog?.close();
+    const started = performance.now();
+    const timer = window.setInterval(() => {
+      setElapsed(Math.floor((performance.now() - started) / 1000));
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      dialog?.close();
+    };
   }, []);
+
+  const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const seconds = String(elapsed % 60).padStart(2, '0');
 
   return (
     <dialog ref={dialogRef} className="prediction-loading"
@@ -29,6 +40,10 @@ export default function PredictionLoading({ sampleId }: { sampleId: string }) {
         <p className="prediction-loading-sample">Muestra {sampleId}</p>
         <h2 id="prediction-loading-title">Analizando la muestra</h2>
         <p id="prediction-loading-description">El modelo está procesando los datos. El resultado aparecerá aquí cuando termine.</p>
+        <p className="prediction-loading-time">
+          <span>Tiempo transcurrido</span>
+          <time role="timer" dateTime={`PT${elapsed}S`}>{minutes}:{seconds}</time>
+        </p>
       </div>
       <div className="prediction-loading-track" aria-hidden="true"><span /></div>
     </dialog>

@@ -220,7 +220,7 @@ export default function App() {
       />
 
       {/* Main Container Layout */}
-      <div className="flex-1 md:pl-64 flex flex-col justify-between">
+      <div className="flex-1 min-w-0 md:pl-64 flex flex-col justify-between">
         
         {/* Top bar for mobile trigger */}
         <header className="bg-surface-container border-b border-outline-variant px-6 py-4 flex items-center justify-between md:hidden" id="app-top-mobile-bar">
@@ -258,6 +258,7 @@ export default function App() {
           {activeTab === 'new-prediction' && (
             <NewPredictionForm 
               onSubmit={handleExecutePrediction}
+              onBack={() => setActiveTab('dashboard')}
               isLoading={isLoading}
             />
           )}

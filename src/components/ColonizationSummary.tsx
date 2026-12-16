@@ -44,7 +44,7 @@ export default function ColonizationSummary({ result }: { result: PredictionResu
   }, [value]);
 
   return (
-    <section className="colonization-summary" aria-labelledby="colonization-summary-label">
+    <section id="prediction-result-summary" tabIndex={-1} className="colonization-summary scroll-mt-4" aria-labelledby="colonization-summary-label">
       <div>
         <h2 id="colonization-summary-label">Colonización micorrízica estimada</h2>
         <div className="colonization-value" aria-hidden="true">

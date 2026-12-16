@@ -4,15 +4,24 @@
  */
 
 import { useLayoutEffect, useRef } from 'react';
-import { Activity, ChevronLeft, Cpu, Download, FileSpreadsheet, Sparkles } from 'lucide-react';
+import { Activity, Cpu, Download, FileSpreadsheet, Sparkles } from 'lucide-react';
 import { PredictionResult } from '../types';
 import ColonizationSummary from './ColonizationSummary';
+import PredictionNavigation from './PredictionNavigation';
 
 interface PredictionResultsProps {
   result: PredictionResult;
   onBackToDashboard: () => void;
   isAiGenerated?: boolean;
+  backLabel?: string;
 }
+
+const resultShortcuts = [
+  { id: 'prediction-result-summary', label: 'Resumen' },
+  { id: 'prediction-result-report', label: 'Interpretación' },
+  { id: 'prediction-result-data', label: 'Datos' },
+  { id: 'prediction-result-exports', label: 'Exportar' },
+];
 
 const inputLabels: Record<string, string> = {
   texturaSuelo: 'Textura del suelo', pH: 'pH', materiaOrganica: 'Materia orgánica (%)',
@@ -25,13 +34,14 @@ const inputLabels: Record<string, string> = {
   riquezaMorfotipos: 'Riqueza de morfotipos', indiceShannon: 'Índice de Shannon',
 };
 
-export default function PredictionResults({ result, onBackToDashboard, isAiGenerated = false }: PredictionResultsProps) {
+export default function PredictionResults({ result, onBackToDashboard, isAiGenerated = false, backLabel }: PredictionResultsProps) {
   
+  const view = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    view.current?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
   }, [result.id]);
 
   // Handles downloading a scientific PDF/Text report dynamically in-browser
@@ -104,23 +114,22 @@ Bioinformatics Unit Copyright © 2026. All rights reserved.
   };
 
   return (
-    <div className="space-y-6 pb-16" id="prediction-results-view">
+    <div ref={view} className="space-y-6 pb-16 scroll-mt-4" id="prediction-results-view">
+      <PredictionNavigation current="Resultado de la predicción" onBack={onBackToDashboard}
+        backLabel={backLabel} shortcuts={resultShortcuts} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 ref={heading} tabIndex={-1} className="scroll-mt-6 font-serif text-3xl font-bold tracking-tight text-primary sm:text-4xl">
+          <h1 ref={heading} tabIndex={-1}
+            className="scroll-mt-6 rounded-sm font-serif text-3xl font-bold tracking-tight text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary sm:text-4xl">
             Resultado de la predicción
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">
             Muestra <strong className="break-all text-primary">{result.sampleId}</strong> · {result.variety}
           </p>
         </div>
-        <button type="button" onClick={onBackToDashboard}
-          className="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-container">
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Volver
-        </button>
       </header>
 
-      <ColonizationSummary key={result.id} result={result} />
+      <div key={result.id}><ColonizationSummary result={result} /></div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
         <dl className="flex flex-wrap gap-x-7 gap-y-3">
@@ -135,7 +144,7 @@ Bioinformatics Unit Copyright © 2026. All rights reserved.
             </div>
           )}
         </dl>
-        <div className="flex flex-wrap gap-2">
+        <div id="prediction-result-exports" tabIndex={-1} className="flex flex-wrap gap-2 scroll-mt-4">
           <button type="button" onClick={handleExportCSV}
             className="inline-flex items-center gap-2 rounded-lg border border-outline-variant px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-container">
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Exportar CSV
@@ -148,7 +157,7 @@ Bioinformatics Unit Copyright © 2026. All rights reserved.
       </div>
 
       {/* Academic Report section */}
-      <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-6 md:p-8 flex-1 flex flex-col justify-between">
+      <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-6 md:p-8 flex flex-col justify-between scroll-mt-4" id="prediction-result-report" tabIndex={-1}>
         
         {/* Header tagging of source */}
         <div>
@@ -205,7 +214,7 @@ Bioinformatics Unit Copyright © 2026. All rights reserved.
 
       </div>
 
-      <details className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+      <details id="prediction-result-data" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 scroll-mt-4">
         <summary className="cursor-pointer font-semibold text-primary">Datos ingresados para la predicción</summary>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries({

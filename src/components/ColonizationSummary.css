@@ -7,7 +7,8 @@
   overflow: hidden;
   border: 1px solid #587965;
   border-radius: 19px;
-  background: radial-gradient(ellipse at 90% 84%, #2e5641, transparent 64%), #183e2f;
+  background: linear-gradient(90deg, #142f25f5 8%, #183e2fe8 49%, #183e2fa8 100%),
+    #183e2f url('/cacao-portal.webp') 72% 48% / cover no-repeat;
   color: #fafcf3;
 }
 

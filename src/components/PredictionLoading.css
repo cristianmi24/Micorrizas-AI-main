@@ -44,9 +44,10 @@
   place-items: center;
   overflow: hidden;
   background-color: var(--loader-field);
-  background-image: radial-gradient(var(--loader-line) 1px, transparent 1px);
-  background-position: center;
-  background-size: 14px 14px;
+  background-image: radial-gradient(#e5f3d843 1px, transparent 1px),
+    linear-gradient(95deg, #142f25d9, #1b3c29a1), url('/cacao-portal.webp');
+  background-position: center, center, 68% 52%;
+  background-size: 14px 14px, cover, cover;
 }
 
 .prediction-loading-core,
@@ -128,7 +129,19 @@
   margin: 5px 0 9px;
   font: 650 clamp(1.45rem, 5.4vw, 1.9rem)/1.15 'Source Serif 4', Georgia, serif;
 }
-.prediction-loading-copy > p:last-child { color: var(--loader-muted); font-size: .875rem; }
+.prediction-loading-copy > p:nth-of-type(2) { color: var(--loader-muted); font-size: .875rem; }
+.prediction-loading-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 13px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--loader-field);
+  color: var(--loader-muted);
+  font-size: .75rem;
+}
+.prediction-loading-time time { color: var(--loader-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 
 .prediction-loading-track {
   height: 4px;

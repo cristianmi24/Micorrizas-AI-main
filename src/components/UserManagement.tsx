@@ -170,7 +170,7 @@ export default function UserManagement({ currentUser }: { currentUser: SessionUs
           <button type="button" className={action} onClick={() => setActivity(null)}>Cerrar actividad</button>
         </header>
         {loadingHistory ? <p role="status">Cargando predicciones…</p> : result ? (
-          <PredictionResults result={result} onBackToDashboard={() => setSelected(null)} />
+          <PredictionResults result={result} onBackToDashboard={() => setSelected(null)} backLabel="Actividad de la cuenta" />
         ) : (
           <>
             <HistoryList list={records} onSelect={setSelected} />
