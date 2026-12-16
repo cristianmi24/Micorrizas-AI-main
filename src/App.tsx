@@ -10,14 +10,12 @@ import {
   BookOpen, 
   CheckCircle, 
   Sparkles, 
-  TreePine, 
   ChevronRight,
-  Info,
-  Sun,
-  Moon
+  Info
 } from 'lucide-react';
-import { PredictionRequest, PredictionResult, SoilSampleUpload } from './types';
+import { PredictionRequest, PredictionResult, SessionUser, SoilSampleUpload } from './types';
 import { 
+  apiFetch,
   fetchPredictions,
   fetchBatches,
 } from './utils';
@@ -26,34 +24,26 @@ import Dashboard from './components/Dashboard';
 import NewPredictionForm from './components/NewPredictionForm';
 import DatasetManagement from './components/DatasetManagement';
 import PredictionResults from './components/PredictionResults';
+import PredictionLoading from './components/PredictionLoading';
 import HistoryList from './components/HistoryList';
 import StatisticsView from './components/StatisticsView';
 import LandingView from './components/LandingView';
+import UserManagement from './components/UserManagement';
 
 export default function App() {
-  const [operatorName, setOperatorName] = useState<string | null>(() => localStorage.getItem('operator_name'));
-  const [operatorEmail, setOperatorEmail] = useState<string | null>(() => localStorage.getItem('operator_email'));
-  
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
-  const [usersList, setUsersList] = useState<any[]>([]);
-
-  const fetchUsers = async () => {
-    try {
-      const res = await authFetch('/api/users');
-      if (res.ok) {
-        const data = await res.json();
-        setUsersList(data);
-      }
-    } catch (e) {
-      console.warn('No se pudieron cargar usuarios');
-    }
-  };
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [notice, setNotice] = useState('');
+  const isAdmin = user?.role === 'admin';
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [predictions, setPredictions] = useState<PredictionResult[]>([]);
   const [uploads, setUploads] = useState<SoilSampleUpload[]>([]);
   const [selectedPredictionId, setSelectedPredictionId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [currentLoaderMessage, setCurrentLoaderMessage] = useState<string>('Analizando...');
+  const [pendingSample, setPendingSample] = useState<string | null>(null);
+  const isLoading = pendingSample !== null;
   
   // Track whether the last run evaluation was Gemini-AI powered or client-driven fallback
   const [lastPredIsAi, setLastPredIsAi] = useState<boolean>(false);
@@ -86,65 +76,59 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [activeTab]);
 
-  // Theme: light / dark with localStorage + system preference
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('theme') as 'light' | 'dark' | null;
-    if (saved === 'light' || saved === 'dark') return saved;
-    // System preference as default
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light';
-  });
-
-  const handleLoginSuccess = (name: string, email: string) => {
-    setOperatorName(name);
-    setOperatorEmail(email);
-    localStorage.setItem('operator_name', name);
-    localStorage.setItem('operator_email', email);
-    // Cargar lista de usuarios al ingresar (gestión)
-    fetchUsers();
-  };
-
-  const handleLogout = () => {
-    setOperatorName(null);
-    setOperatorEmail(null);
-    localStorage.removeItem('operator_name');
-    localStorage.removeItem('operator_email');
-    localStorage.removeItem('auth_token'); // clear JWT
-    setUsersList([]);
+  const clearSession = () => {
+    setUser(null);
+    setPredictions([]);
+    setUploads([]);
+    setHasMore(false);
+    setSelectedPredictionId(null);
+    setSidebarOpen(false);
     setActiveTab('dashboard');
+    setNotice('');
   };
 
-  // Cargar datos reales desde MySQL via API
   useEffect(() => {
-    fetchPredictions().then(setPredictions);
-    fetchBatches().then(setUploads);
+    const controller = new AbortController();
+    for (const key of ['auth_token', 'operator_name', 'operator_email']) localStorage.removeItem(key);
+    window.addEventListener('session-expired', clearSession);
+    fetch('/api/session', { signal: controller.signal })
+      .then(async (response) => {
+        if (response.ok && !controller.signal.aborted) {
+          const { user: authenticated } = await response.json();
+          if (!controller.signal.aborted) setUser(authenticated);
+        }
+      })
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setCheckingSession(false); });
+    return () => {
+      controller.abort();
+      window.removeEventListener('session-expired', clearSession);
+    };
   }, []);
 
-  // Helper para llamadas autenticadas (mejora de seguridad/gobernanza)
-  const authFetch = (url: string, options: RequestInit = {}) => {
-    const token = localStorage.getItem('auth_token');
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    };
-    return fetch(url, { ...options, headers });
-  };
-
-  // Apply theme class to <html> and persist
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    if (!user) return;
+    const controller = new AbortController();
+    fetchPredictions(0, undefined, controller.signal).then(({ predictions, hasMore }) => {
+      if (!controller.signal.aborted) {
+        setPredictions(predictions);
+        setHasMore(hasMore);
+      }
+    }).catch((error: Error) => { if (!controller.signal.aborted) setNotice(error.message); });
+    if (user.role === 'admin') {
+      fetchBatches(controller.signal).then(setUploads)
+        .catch((error: Error) => { if (!controller.signal.aborted) setNotice(error.message); });
     }
-    localStorage.setItem('theme', theme);
-  }, [theme]);
+    return () => controller.abort();
+  }, [user]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  const handleLogout = async () => {
+    try {
+      await apiFetch('/api/logout', { method: 'POST', body: '{}' });
+      clearSession();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'No se pudo cerrar la sesión.');
+    }
   };
 
   const handleSelectResult = (id: string) => {
@@ -153,149 +137,66 @@ export default function App() {
     setLastPredIsAi(false); // Reset default
   };
 
-  const handleDeletePrediction = (id: string) => {
-    // Quitar de la vista local (no hay endpoint DELETE todavía)
-    const updated = predictions.filter(p => p.id !== id);
-    setPredictions(updated);
-    if (selectedPredictionId === id) {
-      setSelectedPredictionId(null);
-      setActiveTab('history');
+  const loadMorePredictions = async () => {
+    setLoadingHistory(true);
+    try {
+      const page = await fetchPredictions(predictions.length);
+      setPredictions(previous => [...previous, ...page.predictions.filter(item => !previous.some(existing => existing.id === item.id))]);
+      setHasMore(page.hasMore);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'No se pudo cargar el historial.');
+    } finally {
+      setLoadingHistory(false);
     }
   };
 
-  const handleAddUploadBatch = (_newBatch: SoilSampleUpload) => {
-    // Recargar lotes desde MySQL después de subir dataset
-    fetchBatches().then(setUploads);
+  const handleAddUploadBatch = () => {
+    fetchBatches().then(setUploads).catch((error: Error) => setNotice(error.message));
   };
 
   // Run the full scientific prediction pipeline, with API-based Gemini synthesis
   const handleExecutePrediction = async (inputs: PredictionRequest) => {
-    setIsLoading(true);
-    
-    // Academic loading labels simulation phases to make it feel super premium
-    const phases = [
-      'Leyendo el pH y texturas físicas del suelo...',
-      'Calibrando variables ambientales microclimáticas...',
-      'Ejecutando estimadores de clasificación Random Forest...',
-      'Sintetizando reportes químicos de micorrizas...'
-    ];
-    
-    let phaseIdx = 0;
-    setCurrentLoaderMessage(phases[0]);
-    const interval = setInterval(() => {
-      phaseIdx++;
-      if (phaseIdx < phases.length) {
-        setCurrentLoaderMessage(phases[phaseIdx]);
-      }
-    }, 450);
-
-    // Generate ids locally (non-predictive)
-    const predictionId = `res-${Date.now().toString().slice(-4)}`;
-    const sampleId = inputs.id || `MC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const variety = inputs.crop?.variedadPrincipal || 'Desconocida';
-
-    let result: any = null;
-
+    if (isLoading) return;
+    setPendingSample(inputs.id);
+    setNotice('');
     try {
-      // Call backend (now the single source of truth for all predictive logic - no more client simulation duplication)
-      const response = await authFetch('/api/predict', {
-        method: 'POST',
-        body: JSON.stringify({
-          inputs,
-          // Datos de identificación para guardar en MySQL
-          predictionId,
-          sampleId,
-          variety,
-        })
-      });
-
-      if (response.ok) {
-        const payload = await response.json();
-        
-        // Build the full result from backend response (Python RF + Gemini or fallback)
-        result = {
-          id: predictionId,
-          sampleId,
-          date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
-          variety,
-          colonizationLevel: payload.realPrediction?.colonizationLevel || 40,
-          abundanceCategory: payload.realPrediction?.etiqueta || 'Media',
-          modelConfidence: payload.realPrediction ? Math.round(payload.realPrediction.confianza * 100) : 85,
-          generaBreakdown: payload.realPrediction?.generaBreakdown || { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 },
-          recommendations: payload.recommendations || [],
-          scientificInterpretation: payload.scientificInterpretation || '',
-          inputs,
-          modelVersion: payload.modelVersion || payload.realPrediction?.model_version || 'v1.0',
-        };
-
-        if (payload && !payload.useFallback) {
-          setLastPredIsAi(true);
-        } else {
-          setLastPredIsAi(false);
-        }
-      } else {
-        setLastPredIsAi(false);
-        // Fallback minimal result if API fails
-        result = {
-          id: predictionId,
-          sampleId,
-          date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
-          variety,
-          colonizationLevel: 40,
-          abundanceCategory: 'Media',
-          modelConfidence: 80,
-          generaBreakdown: { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 },
-          recommendations: ['Consulte con un agrónomo local para recomendaciones específicas.'],
-          scientificInterpretation: 'No se pudo obtener interpretación detallada en este momento.',
-          inputs,
-          modelVersion: 'v1.0-fallback',
-        };
-      }
-    } catch (error) {
-      console.warn('API connection refused or timed out. Using fallback result.');
-      setLastPredIsAi(false);
-      result = {
-        id: predictionId,
-        sampleId,
+      const response = await apiFetch('/api/predict', { method: 'POST', body: JSON.stringify({ inputs }) });
+      const payload = await response.json();
+      const real = payload.realPrediction;
+      const result: PredictionResult = {
+        id: payload.predictionId,
+        sampleId: inputs.id,
         date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
-        variety,
-        colonizationLevel: 40,
-        abundanceCategory: 'Media',
-        modelConfidence: 75,
-        generaBreakdown: { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 },
-        recommendations: ['Error de conexión. Intente nuevamente o consulte soporte.'],
-        scientificInterpretation: 'Predicción no disponible por error de red.',
+        variety: inputs.crop.variedadPrincipal,
+        colonizationLevel: real?.colonizationLevel ?? 40,
+        abundanceCategory: real?.etiqueta ?? 'Media',
+        modelConfidence: real ? Math.round(real.confianza * 100) : 95,
+        generaBreakdown: real?.generaBreakdown ?? { glomus: 40, acaulospora: 35, gigaspora: 18, scutellospora: 7 },
+        recommendations: payload.recommendations ?? [],
+        scientificInterpretation: payload.scientificInterpretation ?? '',
         inputs,
-        modelVersion: 'v1.0-error',
+        modelVersion: payload.modelVersion,
+        ...(isAdmin ? { operatorEmail: user?.email, ownerId: user?.id } : {}),
       };
-    } finally {
-      clearInterval(interval);
-
-      // Recargar historial completo desde MySQL (la predicción ya fue guardada en el backend)
-      const refreshed = await fetchPredictions();
-      if (refreshed.length > 0) {
-        setPredictions(refreshed);
-      } else if (result) {
-        setPredictions(prev => {
-          const alreadyExists = prev.some(p => p.id === result.id);
-          return alreadyExists ? prev : [result, ...prev];
-        });
-      }
-
-      if (result) {
-        setSelectedPredictionId(result.id);
-      }
-      setIsLoading(false);
+      setPredictions(previous => [result, ...previous.filter(item => item.id !== result.id)]);
+      setLastPredIsAi(!payload.useFallback);
+      setSelectedPredictionId(result.id);
       setActiveTab('results');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'No se pudo guardar la predicción.');
+    } finally {
+      setPendingSample(null);
     }
-
   };
 
   // Find active selected prediction block
   const activePrediction = predictions.find(p => p.id === selectedPredictionId) || predictions[0];
 
-  if (!operatorEmail) {
-    return <LandingView onLoginSuccess={handleLoginSuccess} theme={theme} toggleTheme={toggleTheme} />;
+  if (checkingSession) {
+    return <div className="grid min-h-dvh place-items-center bg-background text-primary" role="status">Cargando Micorrizas AI…</div>;
+  }
+  if (!user) {
+    return <LandingView onLoginSuccess={setUser} />;
   }
 
   return (
@@ -309,17 +210,13 @@ export default function App() {
           if (tab === 'history') {
             setSelectedPredictionId(null);
           }
-          if (tab === 'users') {
-            fetchUsers();
-          }
         }} 
         isOpen={sidebarOpen} 
         setIsOpen={setSidebarOpen} 
-        operatorName={operatorName || 'Operador Cacao'}
-        operatorEmail={operatorEmail || 'agronomo@micorrizas-ai.org'}
+        operatorName={user.name}
+        operatorEmail={user.email}
+        isAdmin={isAdmin}
         onLogout={handleLogout}
-        theme={theme}
-        toggleTheme={toggleTheme}
       />
 
       {/* Main Container Layout */}
@@ -338,14 +235,8 @@ export default function App() {
           </div>
           <div className="flex items-center gap-1">
             <button 
-              onClick={toggleTheme}
-              className="p-2 text-on-surface hover:text-primary hover:bg-surface-container-high rounded-full transition-colors cursor-pointer"
-              title={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
-            >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
-            <button 
               onClick={() => setSidebarOpen(true)}
+              aria-label="Abrir navegación"
               className="p-2 -mr-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-full transition-colors cursor-pointer"
             >
               <Menu className="w-5 h-5" />
@@ -355,6 +246,7 @@ export default function App() {
 
         {/* Core Main Scroll Section Area */}
         <main className="p-6 md:p-10 flex-1 max-w-7xl w-full mx-auto">
+          {notice && <p role="alert" className="mb-5 rounded-lg bg-surface-container px-4 py-3 text-primary">{notice}</p>}
           {activeTab === 'dashboard' && (
             <Dashboard 
               predictions={predictions} 
@@ -371,14 +263,14 @@ export default function App() {
           )}
 
           {activeTab === 'history' && (
-            <HistoryList 
-              list={predictions}
-              onSelect={handleSelectResult}
-              onDelete={handleDeletePrediction}
-            />
+            <>
+              <HistoryList list={predictions} onSelect={handleSelectResult} />
+              {hasMore && <button type="button" className="mt-4 underline text-primary"
+                disabled={loadingHistory} onClick={loadMorePredictions}>Cargar más predicciones</button>}
+            </>
           )}
 
-          {activeTab === 'dataset' && (
+          {isAdmin && activeTab === 'dataset' && (
             <DatasetManagement 
               onAddUpload={handleAddUploadBatch}
               uploads={uploads}
@@ -389,53 +281,7 @@ export default function App() {
             <StatisticsView list={predictions} />
           )}
 
-          {activeTab === 'users' && (
-            <div className="space-y-8 animate-fade-in">
-              <nav className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-secondary uppercase">
-                <span>Administración</span>
-                <ChevronRight className="w-4 h-4 text-outline" />
-                <span className="text-primary font-bold">Gestión de Usuarios</span>
-              </nav>
-
-              <div className="border-b border-outline-variant/30 pb-6">
-                <h2 className="font-serif text-3xl font-bold tracking-tight text-primary">Usuarios Autorizados</h2>
-                <p className="text-sm text-on-surface-variant mt-1.5">Lista de operadores con acceso al sistema. Autenticación segura con contraseñas hasheadas (bcrypt).</p>
-              </div>
-
-              <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-surface-container text-on-surface-variant uppercase text-xs tracking-wider">
-                    <tr>
-                      <th className="text-left px-6 py-4">Nombre</th>
-                      <th className="text-left px-6 py-4">Correo Electrónico</th>
-                      <th className="text-left px-6 py-4">Fecha de Registro</th>
-                      <th className="text-left px-6 py-4">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant/20">
-                    {usersList.length > 0 ? usersList.map((u, i) => (
-                      <tr key={i} className="hover:bg-surface-container/50">
-                        <td className="px-6 py-4 font-medium text-primary">{u.name}</td>
-                        <td className="px-6 py-4 font-mono text-sm">{u.email}</td>
-                        <td className="px-6 py-4 text-on-surface-variant">{u.createdAt}</td>
-                        <td className="px-6 py-4">
-                          <span className="px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400">Activo</span>
-                        </td>
-                      </tr>
-                    )) : (
-                      <tr>
-                        <td colSpan={4} className="px-6 py-8 text-center text-on-surface-variant">Cargando usuarios o sin datos aún...</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="text-xs text-on-surface-variant bg-surface-container p-4 rounded-lg border border-outline-variant/30">
-                <strong>Seguridad:</strong> Las contraseñas están hasheadas con bcrypt (10 rounds) en el servidor. Nunca se almacenan ni transmiten en texto plano. El acceso está protegido por validación backend + rate limiting básico.
-              </div>
-            </div>
-          )}
+          {isAdmin && activeTab === 'users' && <UserManagement currentUser={user} />}
 
           {activeTab === 'results' && activePrediction && (
             <PredictionResults 
@@ -446,7 +292,7 @@ export default function App() {
           )}
 
           {/* Support Informative Tab */}
-          {activeTab === 'support' && (
+          {isAdmin && activeTab === 'support' && (
             <div className="space-y-8 animate-fade-in">
               <nav className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-secondary uppercase">
                 <span>Proyectos</span>
@@ -488,7 +334,7 @@ export default function App() {
           )}
 
           {/* Documentation Informative Tab */}
-          {activeTab === 'documentation' && (
+          {isAdmin && activeTab === 'documentation' && (
             <div className="space-y-8 animate-fade-in">
               <nav className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-secondary uppercase">
                 <span>Proyectos</span>
@@ -736,30 +582,7 @@ export default function App() {
 
       </div>
 
-      {/* Global Prediction Processing Overlay Loader Modal matching Screen 2 loading state */}
-      {isLoading && (
-        <div className="fixed inset-0 bg-neutral-900/60 backdrop-blur-md flex flex-col items-center justify-center z-50 text-white p-6 transition-all animate-fade-in">
-          <div className="bg-primary-container/95 border border-on-primary-container-variant/35 py-10 px-8 rounded-2xl flex flex-col items-center max-w-sm text-center shadow-2xl space-y-5">
-            <div className="relative flex items-center justify-center">
-              <div className="w-16 h-16 border-4 border-secondary/20 border-t-secondary rounded-full animate-spin shrink-0" />
-              <TreePine className="w-6 h-6 text-secondary absolute shrink-0 animate-pulse" />
-            </div>
-            
-            <div className="space-y-2">
-              <h3 className="font-serif text-lg font-bold text-on-primary-container tracking-wide animate-pulse">
-                Micorrizas AI
-              </h3>
-              <p className="text-xs text-[#c9e7cc] max-w-xs leading-relaxed font-semibold">
-                {currentLoaderMessage}
-              </p>
-            </div>
-            
-            <span className="text-[10px] uppercase font-bold tracking-widest text-on-primary-container/70 animate-pulse">
-              Calculando Matriz de Simbiosis
-            </span>
-          </div>
-        </div>
-      )}
+      {pendingSample !== null && <PredictionLoading sampleId={pendingSample} />}
 
     </div>
   );

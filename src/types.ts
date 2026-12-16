@@ -86,6 +86,23 @@ export interface PredictionResult {
   scientificInterpretation: string;
   inputs: PredictionRequest;
   modelVersion?: string; // Para trazabilidad y reproducibilidad
+  ownerId?: number | null;
+  operatorEmail?: string | null;
+}
+
+export interface SessionUser {
+  id: number;
+  name: string;
+  email: string;
+  role: 'user' | 'admin';
+}
+
+export interface ManagedUser extends SessionUser {
+  status: 'active' | 'inactive' | 'suspended' | 'deleted';
+  createdAt: string;
+  lastLoginAt: string | null;
+  deletedAt: string | null;
+  predictionCount: number;
 }
 
 export interface SoilSampleUpload {

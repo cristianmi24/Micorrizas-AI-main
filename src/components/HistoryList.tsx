@@ -7,7 +7,6 @@ import React, { useState } from 'react';
 import { 
   ChevronRight, 
   Search, 
-  Trash2, 
   Eye, 
   TrendingUp, 
   TrendingDown, 
@@ -19,10 +18,9 @@ import { PredictionResult } from '../types';
 interface HistoryListProps {
   list: PredictionResult[];
   onSelect: (id: string) => void;
-  onDelete: (id: string) => void;
 }
 
-export default function HistoryList({ list, onSelect, onDelete }: HistoryListProps) {
+export default function HistoryList({ list, onSelect }: HistoryListProps) {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [varietyFilter, setVarietyFilter] = useState<string>('all');
   const [abundanceFilter, setAbundanceFilter] = useState<string>('all');
@@ -234,13 +232,6 @@ export default function HistoryList({ list, onSelect, onDelete }: HistoryListPro
                           <Eye className="w-4 h-4" />
                         </button>
                         
-                        <button 
-                          onClick={() => onDelete(item.id)}
-                          className="p-1.5 hover:bg-error-container/20 rounded text-outline hover:text-error transition-all cursor-pointer shadow-sm"
-                          title="Eliminar registro"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
                       </div>
                     </td>
                   </tr>

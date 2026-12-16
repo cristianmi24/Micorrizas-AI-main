@@ -1,0 +1,167 @@
+.prediction-loading {
+  --loader-ink: #17382a;
+  --loader-muted: #4b6255;
+  --loader-paper: #fcfbf4;
+  --loader-field: #e9efe1;
+  --loader-line: #a3bea3;
+  --loader-accent: #437452;
+  --loader-core: #254c37;
+  --loader-light: #e5f3d8;
+  position: fixed;
+  inset: 0;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--loader-line);
+  border-radius: 22px;
+  background: var(--loader-paper);
+  color: var(--loader-ink);
+  box-shadow: 0 22px 70px #091a1252;
+  text-align: center;
+}
+
+.dark .prediction-loading {
+  --loader-ink: #ecf2e4;
+  --loader-muted: #bdcdbd;
+  --loader-paper: #182820;
+  --loader-field: #21372b;
+  --loader-line: #55765e;
+  --loader-accent: #a8cc97;
+  --loader-core: #39684a;
+}
+
+.prediction-loading::backdrop {
+  background: #08170fb8;
+  backdrop-filter: blur(3px);
+}
+
+.prediction-loading-graphic {
+  position: relative;
+  display: grid;
+  min-height: 172px;
+  place-items: center;
+  overflow: hidden;
+  background-color: var(--loader-field);
+  background-image: radial-gradient(var(--loader-line) 1px, transparent 1px);
+  background-position: center;
+  background-size: 14px 14px;
+}
+
+.prediction-loading-core,
+.prediction-loading-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+.prediction-loading-core {
+  z-index: 1;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--loader-core);
+  color: var(--loader-light);
+  box-shadow: 0 0 0 6px var(--loader-field), 0 0 0 7px var(--loader-line);
+}
+
+.prediction-loading-core::before {
+  position: absolute;
+  inset: -12px;
+  border: 1px solid var(--loader-accent);
+  border-radius: inherit;
+  animation: prediction-halo 2.6s ease-out infinite;
+  content: '';
+}
+
+.prediction-loading-node {
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--loader-line);
+  border-radius: 10px;
+  background: var(--loader-paper);
+  color: var(--loader-accent);
+}
+
+.prediction-loading-node-soil { left: calc(50% - 112px); top: calc(50% - 48px); }
+.prediction-loading-node-weather { left: calc(50% + 76px); top: calc(50% - 49px); }
+.prediction-loading-node-crop { left: calc(50% - 109px); top: calc(50% + 28px); }
+
+.prediction-loading-link {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 98px;
+  height: 2px;
+  overflow: hidden;
+  background: var(--loader-line);
+  transform-origin: left center;
+}
+
+.prediction-loading-link:nth-child(1) { transform: rotate(198deg); }
+.prediction-loading-link:nth-child(2) { transform: rotate(-18deg); }
+.prediction-loading-link:nth-child(3) { transform: rotate(153deg); }
+
+.prediction-loading-link::after {
+  position: absolute;
+  inset-block: 0;
+  width: 32%;
+  border-radius: 2px;
+  background: var(--loader-accent);
+  animation: prediction-signal 1.8s linear infinite;
+  content: '';
+}
+
+.prediction-loading-link:nth-child(2)::after { animation-delay: -.6s; }
+.prediction-loading-link:nth-child(3)::after { animation-delay: -1.2s; }
+
+.prediction-loading-copy { padding: 22px 22px 0; }
+.prediction-loading-sample {
+  overflow-wrap: anywhere;
+  color: var(--loader-accent);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.prediction-loading-copy h2 {
+  margin: 5px 0 9px;
+  font: 650 clamp(1.45rem, 5.4vw, 1.9rem)/1.15 'Source Serif 4', Georgia, serif;
+}
+.prediction-loading-copy > p:last-child { color: var(--loader-muted); font-size: .875rem; }
+
+.prediction-loading-track {
+  height: 4px;
+  margin: 22px 26px 24px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--loader-field);
+}
+.prediction-loading-track span {
+  display: block;
+  width: 36%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--loader-accent);
+  animation: prediction-track 1.9s ease-in-out infinite alternate;
+}
+
+@keyframes prediction-halo {
+  from { opacity: .75; transform: scale(.88); }
+  to { opacity: 0; transform: scale(1.38); }
+}
+@keyframes prediction-signal {
+  from { transform: translateX(320%); }
+  to { transform: translateX(-100%); }
+}
+@keyframes prediction-track {
+  from { transform: translateX(0); }
+  to { transform: translateX(178%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prediction-loading-core::before,
+  .prediction-loading-link::after,
+  .prediction-loading-track span { animation: none; }
+  .prediction-loading-track span { margin-inline: auto; }
+}

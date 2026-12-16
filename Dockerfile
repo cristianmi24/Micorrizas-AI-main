@@ -5,14 +5,14 @@ FROM nikolaik/python-nodejs:python3.11-nodejs22-slim
 WORKDIR /app
 
 # Copiar archivos de dependencias de Node.js
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Instalar dependencias de Node.js (incluyendo devDependencies para poder usar esbuild en la compilación)
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Instalar dependencias de Python requeridas para el modelo de ML
 # (scikit-learn etc; el modelo .joblib se (re)entrena en build para garantizar compatibilidad de pickle con la versión instalada)
-RUN pip install --no-cache-dir numpy pandas scikit-learn joblib
+RUN pip install --no-cache-dir numpy scikit-learn joblib
 
 # Copiar todo el resto del código del proyecto (incluye CSV dataset + hfma_predictor.py + modelos previos si no ignorados)
 COPY . .

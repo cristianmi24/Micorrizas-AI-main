@@ -1,0 +1,76 @@
+.colonization-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 4vw, 44px);
+  padding: clamp(18px, 4vw, 42px);
+  overflow: hidden;
+  border: 1px solid #587965;
+  border-radius: 19px;
+  background: radial-gradient(ellipse at 90% 84%, #2e5641, transparent 64%), #183e2f;
+  color: #fafcf3;
+}
+
+.colonization-summary h2 {
+  color: #e2efde;
+  font-size: clamp(.8rem, 2.5vw, 1rem);
+  font-weight: 600;
+}
+
+.colonization-value {
+  margin-block: .08em .12em;
+  font-size: clamp(2.25rem, 8vw, 6rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -.07em;
+  white-space: nowrap;
+}
+
+.colonization-category {
+  color: #d4e6ce;
+  font-size: clamp(.75rem, 2.4vw, .95rem);
+}
+
+.colonization-scale {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: clamp(100px, 23vw, 156px);
+}
+
+.colonization-scale ol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #d4e6ce;
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.colonization-level {
+  position: relative;
+  width: clamp(27px, 6vw, 49px);
+  overflow: hidden;
+  border: 1px solid #88a78f;
+  border-radius: 9px;
+  background: #214938;
+}
+
+.colonization-level::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #e6f6e16e calc(25% - 1px), #e6f6e16e 25%);
+  content: '';
+}
+
+.colonization-fill {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(to top, #73a964, #d9edaf);
+}

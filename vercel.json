@@ -1,0 +1,32 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "pnpm run build:frontend",
+  "outputDirectory": "dist",
+  "fluid": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/fonts/; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    }
+  ],
+  "functions": {
+    "api/*.ts": {
+      "includeFiles": "schema.sql",
+      "maxDuration": 300
+    },
+    "api/hfma.py": {
+      "excludeFiles": "{.vercel_python_packages/**,public/**,dist/**,src/**,models/**,scripts/**,data/*.csv}",
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    { "source": "/((?!api(?:/|$)).*)", "destination": "/index.html" }
+  ]
+}

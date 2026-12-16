@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { apiFetch } from '../utils';
 import React, { useState } from 'react';
 import { 
   FileSpreadsheet, 
@@ -124,48 +125,37 @@ export default function DatasetManagement({ onAddUpload, uploads }: DatasetManag
       addLog(`SISTEMA: Conectando con el servidor para actualizar dataset y re-entrenar modelo de Python...`, 'system');
 
       try {
-        const token = localStorage.getItem('auth_token');
-        const response = await fetch('/api/update-dataset', {
+        const response = await apiFetch('/api/update-dataset', {
           method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
           body: JSON.stringify({ csvData })
         });
 
-        if (response.ok) {
-          const resData = await response.json();
-          addLog(`ÉXITO: Dataset actualizado en data/DatasetTransformado_HFMA_Cacao.csv`, 'success');
-          const versionMsg = resData.newModelVersion ? ` (versión ${resData.newModelVersion})` : '';
-          addLog(`ENTRENAMIENTO: Modelo RandomForestClassifier re-entrenado exitosamente${versionMsg}`, 'success');
-          
-          if (resData.metrics) {
-            // Dividir las métricas de python por líneas y agregarlas a los logs de consola
-            resData.metrics.split('\n').forEach((line: string) => {
-              if (line.trim()) {
-                addLog(line.trim(), 'info');
-              }
-            });
-          }
+        const resData = await response.json();
+        addLog('ÉXITO: Dataset actualizado y guardado.', 'success');
+        const versionMsg = resData.newModelVersion ? ` (versión ${resData.newModelVersion})` : '';
+        addLog(`ENTRENAMIENTO: Modelo RandomForestClassifier re-entrenado exitosamente${versionMsg}`, 'success');
 
-          setIsTraining(false);
-          setTrainingDone(true);
-
-          const newBatch: SoilSampleUpload = {
-            batchId: `B-2026-${Math.floor(100 + Math.random() * 900)}`,
-            date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
-            samplesCount: resData.samplesCount || 151,
-            status: 'Processed'
-          };
-          onAddUpload(newBatch);
-        } else {
-          const errData = await response.json();
-          addLog(`ERROR: Falló el reentrenamiento: ${errData.message || 'Error desconocido'}`, 'error');
-          setIsTraining(false);
+        if (resData.metrics) {
+          // Dividir las métricas de python por líneas y agregarlas a los logs de consola
+          resData.metrics.split('\n').forEach((line: string) => {
+            if (line.trim()) {
+              addLog(line.trim(), 'info');
+            }
+          });
         }
+
+        setIsTraining(false);
+        setTrainingDone(true);
+
+        const newBatch: SoilSampleUpload = {
+          batchId: resData.batchId,
+          date: new Date().toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }),
+          samplesCount: resData.samplesCount || 151,
+          status: 'Processed'
+        };
+        onAddUpload(newBatch);
       } catch (err: any) {
-        addLog(`ERROR: Error de red o conexión: ${err.message}`, 'error');
+        addLog(`ERROR: ${err.message}`, 'error');
         setIsTraining(false);
       }
     };

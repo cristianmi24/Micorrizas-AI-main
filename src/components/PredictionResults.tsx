@@ -3,24 +3,10 @@
  * SPDX-License-Identifier: Apache-2.5
  */
 
-import React from 'react';
-import { 
-  Download, 
-  FileSpreadsheet, 
-  Flame, 
-  MapPin, 
-  Activity, 
-  CheckCircle, 
-  Compass, 
-  Database, 
-  RefreshCcw,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-  TrendingDown,
-  Cpu
-} from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+import { Activity, ChevronLeft, Cpu, Download, FileSpreadsheet, Sparkles } from 'lucide-react';
 import { PredictionResult } from '../types';
+import ColonizationSummary from './ColonizationSummary';
 
 interface PredictionResultsProps {
   result: PredictionResult;
@@ -28,14 +14,25 @@ interface PredictionResultsProps {
   isAiGenerated?: boolean;
 }
 
+const inputLabels: Record<string, string> = {
+  texturaSuelo: 'Textura del suelo', pH: 'pH', materiaOrganica: 'Materia orgánica (%)',
+  fosforo: 'Fósforo (ppm)', nitrogeno: 'Nitrógeno (%)', potasio: 'Potasio (cmol/kg)',
+  humedadSuelo: 'Humedad del suelo (%)', temperaturaMedia: 'Temperatura (°C)',
+  precipitacion: 'Precipitación (mm/mes)', fertilizacionFosfatada: 'Fertilización fosfatada',
+  usoAgroquimicos: 'Uso de agroquímicos', coberturaVegetal: 'Cobertura vegetal',
+  edadCultivo: 'Edad del cultivo (años)', variedadPrincipal: 'Variedad', epocaMuestreo: 'Época de muestreo',
+  sombraRegulada: 'Sombra', esporas100g: 'Esporas por 100 g', colonizacion: 'Colonización radicular (%)',
+  riquezaMorfotipos: 'Riqueza de morfotipos', indiceShannon: 'Índice de Shannon',
+};
+
 export default function PredictionResults({ result, onBackToDashboard, isAiGenerated = false }: PredictionResultsProps) {
   
-  // Custom circular SVG progress dimensions
-  const radius = 60;
-  const stroke = 12;
-  const normalizedRadius = radius - stroke * 2;
-  const circumference = normalizedRadius * 2 * Math.PI;
-  const strokeDashoffset = circumference - (result.colonizationLevel / 100) * circumference;
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [result.id]);
 
   // Handles downloading a scientific PDF/Text report dynamically in-browser
   const handleDownloadReport = () => {
@@ -107,249 +104,125 @@ Bioinformatics Unit Copyright © 2026. All rights reserved.
   };
 
   return (
-    <div className="space-y-8 animate-fade-in pb-20" id="prediction-results-view">
-      
-      {/* Return Navigation */}
-      <nav className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-secondary uppercase">
-        <button 
-          onClick={onBackToDashboard}
-          className="hover:text-primary transition-colors cursor-pointer flex items-center gap-1"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          <span>Panel de Control</span>
-        </button>
-        <ChevronRight className="w-4 h-4 text-outline" />
-        <span className="text-primary font-bold">Resultados del Análisis</span>
-      </nav>
-
-      {/* Screen Header matching Screen 4 */}
-      <div className="border-b border-outline-variant/30 pb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-5">
-        <div>
-          <h1 className="font-serif text-3xl font-bold tracking-tight text-primary">
-            Resultados de Análisis y Predicciones
+    <div className="space-y-6 pb-16" id="prediction-results-view">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 ref={heading} tabIndex={-1} className="scroll-mt-6 font-serif text-3xl font-bold tracking-tight text-primary sm:text-4xl">
+            Resultado de la predicción
           </h1>
-          <p className="text-sm text-on-surface-variant mt-1.5">
-            Reporte Técnico para la muestra <span className="font-mono font-bold text-primary">{result.sampleId}</span> • Cultivar <span className="font-bold text-primary">{result.variety}</span>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Muestra <strong className="break-all text-primary">{result.sampleId}</strong> · {result.variety}
           </p>
         </div>
+        <button type="button" onClick={onBackToDashboard}
+          className="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-container">
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Volver
+        </button>
+      </header>
 
-        {/* Exports Panel buttons */}
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button 
-            onClick={handleExportCSV}
-            className="px-4 py-2.5 bg-background border border-outline rounded-lg text-primary text-xs font-bold flex items-center gap-2 hover:bg-surface-container transition-all cursor-pointer shadow-sm active:scale-95"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Exportar CSV
+      <ColonizationSummary key={result.id} result={result} />
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+        <dl className="flex flex-wrap gap-x-7 gap-y-3">
+          <div>
+            <dt className="text-xs text-on-surface-variant">Confianza del modelo</dt>
+            <dd className="font-semibold tabular-nums text-primary">{result.modelConfidence}%</dd>
+          </div>
+          {result.modelVersion && (
+            <div>
+              <dt className="text-xs text-on-surface-variant">Versión del modelo</dt>
+              <dd className="font-semibold text-primary">{result.modelVersion}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={handleExportCSV}
+            className="inline-flex items-center gap-2 rounded-lg border border-outline-variant px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-container">
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Exportar CSV
           </button>
-          
-          <button 
-            onClick={handleDownloadReport}
-            className="px-5 py-2.5 bg-primary text-on-primary rounded-lg text-xs font-bold flex items-center gap-2 hover:bg-opacity-95 transition-all cursor-pointer shadow-md active:scale-95"
-          >
-            <Download className="w-4 h-4" />
-            Descargar Reporte
+          <button type="button" onClick={handleDownloadReport}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-on-primary">
+            <Download className="h-4 w-4" aria-hidden="true" /> Descargar reporte
           </button>
         </div>
       </div>
 
-      {/* Primary Layout Split Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      {/* Academic Report section */}
+      <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-6 md:p-8 flex-1 flex flex-col justify-between">
         
-        {/* Left Column (Narrow, spans 5 cols): Guages, confidence progress, species breakdowns */}
-        <div className="lg:col-span-5 flex flex-col gap-6">
-          
-          {/* Circular Colonization Dial Metric Card */}
-          <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-6 flex flex-col items-center">
-            <h3 className="text-xs font-bold tracking-wider text-secondary uppercase mb-6 self-start">
-              Nivel de Colonización Micorrízica
+        {/* Header tagging of source */}
+        <div>
+          <div className="flex justify-between items-center mb-6 pb-4 border-b border-outline-variant/20">
+            <h3 className="text-xs font-bold tracking-wider text-secondary uppercase">
+              Interpretación Científica
             </h3>
-
-            {/* Circular SVG gauge matching Screen 4 */}
-            <div className="relative flex items-center justify-center">
-              <svg
-                height={radius * 2}
-                width={radius * 2}
-                className="transform -rotate-90"
-              >
-                {/* Secondary background circle track */}
-                <circle
-                  stroke="var(--color-surface-container-high)"
-                  fill="transparent"
-                  strokeWidth={stroke}
-                  r={normalizedRadius}
-                  cx={radius}
-                  cy={radius}
-                />
-                {/* Foreground active progress bar */}
-                <circle
-                  stroke="var(--color-secondary)"
-                  fill="transparent"
-                  strokeWidth={stroke}
-                  strokeDasharray={circumference + ' ' + circumference}
-                  style={{ strokeDashoffset }}
-                  strokeLinecap="round"
-                  r={normalizedRadius}
-                  cx={radius}
-                  cy={radius}
-                  className="transition-all duration-1000 ease-out"
-                />
-              </svg>
-
-              {/* Dynamic Center percentage text */}
-              <div className="absolute flex flex-col items-center justify-center">
-                <span className="font-serif text-3xl font-extrabold text-primary leading-none">
-                  {result.colonizationLevel}%
-                </span>
-                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mt-1">
-                  Colonizado
-                </span>
-              </div>
-            </div>
-
-            {/* Diagnostic Category label */}
-            <div className="mt-6 px-4 py-1.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold font-sans tracking-wide uppercase shadow-sm">
-              Abundancia {result.abundanceCategory}
-            </div>
-          </div>
-
-          {/* Model Confidence Meter Panel */}
-          <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-5 flex items-center justify-between">
-            <div>
-              <h4 className="text-xs font-bold tracking-wider text-secondary uppercase">
-                Certeza de Predicción
-              </h4>
-              <p className="text-xs text-on-surface-variant font-medium mt-0.5">
-                Consenso del Ensamble Random Forest
-              </p>
-            </div>
             
-            <div className="text-right flex items-center gap-3">
-              <span className="font-mono text-xl font-extrabold text-primary">
-                {result.modelConfidence}%
+            {isAiGenerated ? (
+              <span className="text-[10px] font-bold text-secondary-container bg-primary px-2.5 py-1 rounded-full flex items-center gap-1">
+                <Sparkles className="w-3 h-3 fill-current shrink-0 animate-pulse" />
+                Reporte de IA Gemini
               </span>
-              <div className="w-18 bg-surface-container-high rounded-full h-2 overflow-hidden shrink-0">
-                <div 
-                  className="h-full bg-secondary rounded-full"
-                  style={{ width: `${result.modelConfidence}%` }}
-                />
-              </div>
-              {result.modelVersion && (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 bg-surface-container rounded border border-outline-variant/40 text-on-surface-variant">
-                  {result.modelVersion}
-                </span>
-              )}
-            </div>
+            ) : (
+              <span className="text-[10px] font-bold text-on-surface bg-surface-container-high px-2.5 py-1 rounded-full flex items-center gap-1">
+                <Cpu className="w-3 h-3 shrink-0" />
+                Motor ML Botánico
+              </span>
+            )}
           </div>
 
+          {/* Large highlighted excerpt */}
+          <div className="border-l-4 border-secondary pl-4 mb-6 italic text-sm text-on-surface-variant font-serif font-medium leading-relaxed bg-surface-container-low p-3.5 rounded-r-lg">
+            El lote analizado exhibe una abundancia biológica de micorrizas clasificada como "{result.abundanceCategory}". Este nivel de colonización ({result.colonizationLevel}%) aporta una base para la absorción de nutrientes y la resiliencia sistémica del cultivar {result.variety}.
+          </div>
+
+          {/* Multi-column structured text */}
+          <div className="columns-1 md:columns-2 gap-8 text-on-surface-variant text-sm font-sans font-medium leading-relaxed mb-6 space-y-4">
+            {result.scientificInterpretation.split('\n\n').map((paragraph, index) => (
+              <p key={index} className="break-inside-avoid">
+                {paragraph}
+              </p>
+            ))}
+          </div>
         </div>
 
-        {/* Right Column (Wide, spans 7 cols): Scientific Editorial Interpretations, inputs recaps */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
+        {/* In-view recommendations drawer cards */}
+        <div className="mt-8 pt-6 border-t border-outline-variant/30">
+          <h4 className="text-xs font-bold tracking-wider text-secondary uppercase mb-4">
+            Recomendaciones Agronómicas
+          </h4>
           
-          {/* Academic Report section */}
-          <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-6 md:p-8 flex-1 flex flex-col justify-between">
-            
-            {/* Header tagging of source */}
-            <div>
-              <div className="flex justify-between items-center mb-6 pb-4 border-b border-outline-variant/20">
-                <h3 className="text-xs font-bold tracking-wider text-secondary uppercase">
-                  Interpretación Científica
-                </h3>
-                
-                {isAiGenerated ? (
-                  <span className="text-[10px] font-bold text-secondary-container bg-primary px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 fill-current shrink-0 animate-pulse" />
-                    Reporte de IA Gemini
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-bold text-on-surface bg-surface-container-high px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <Cpu className="w-3 h-3 shrink-0" />
-                    Motor ML Botánico
-                  </span>
-                )}
-              </div>
-
-              {/* Large highlighted excerpt */}
-              <div className="border-l-4 border-secondary pl-4 mb-6 italic text-sm text-on-surface-variant font-serif font-medium leading-relaxed bg-surface-container-low p-3.5 rounded-r-lg">
-                El lote analizado exhibe una abundancia biológica de micorrizas clasificada como "{result.abundanceCategory}". Este nivel de colonización ({result.colonizationLevel}%) aporta una base para la absorción de nutrientes y la resiliencia sistémica del cultivar {result.variety}.
-              </div>
-
-              {/* Multi-column structured text */}
-              <div className="columns-1 md:columns-2 gap-8 text-on-surface-variant text-sm font-sans font-medium leading-relaxed mb-6 space-y-4">
-                {result.scientificInterpretation.split('\n\n').map((paragraph, index) => (
-                  <p key={index} className="break-inside-avoid">
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-            </div>
-
-            {/* In-view recommendations drawer cards */}
-            <div className="mt-8 pt-6 border-t border-outline-variant/30">
-              <h4 className="text-xs font-bold tracking-wider text-secondary uppercase mb-4">
-                Recomendaciones Agronómicas
-              </h4>
-              
-              <ul className="space-y-3">
-                {result.recommendations.map((rec, i) => (
-                  <li key={i} className="flex gap-3 text-sm text-on-surface">
-                    <span className="p-1 rounded bg-surface-container font-mono text-xs font-bold text-secondary shrink-0 select-none leading-none h-6 w-6 flex items-center justify-center">
-                      0{i + 1}
-                    </span>
-                    <span className="font-semibold leading-relaxed mt-0.5">{rec}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-          </div>
-
-          {/* Model Inputs Specifications Recap block */}
-          <div className="bg-surface-container-low rounded-xl border border-outline-variant/20 p-5">
-            <h3 className="text-xs font-bold tracking-wider text-outline uppercase mb-4">
-              Resumen de Entradas de Suelo y Ambiente
-            </h3>
-            
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-              <div>
-                <dt className="font-semibold text-on-surface-variant">Textura del Suelo</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5 capitalize">{result.inputs.soil.texturaSuelo.replace('_', ' ')}</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-on-surface-variant">pH Medido</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5">{result.inputs.soil.pH}</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-on-surface-variant">Materia Orgánica</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5">{result.inputs.soil.materiaOrganica}%</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-on-surface-variant">Fósforo (P)</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5">{result.inputs.soil.fosforo} ppm</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-on-surface-variant">Nitrógeno (N)</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5">{result.inputs.soil.nitrogeno}%</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-on-surface-variant">Humedad Suelo</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5">{result.inputs.environment.humedadSuelo}%</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-on-surface-variant">Agroquímicos</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5">{result.inputs.environment.usoAgroquimicos ? 'Sí' : 'No'}</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-on-surface-variant">Sombra Regulada</dt>
-                <dd className="font-mono text-primary font-bold mt-0.5">{result.inputs.crop.sombraRegulada ? 'Sí' : 'No'}</dd>
-              </div>
-            </div>
-          </div>
-
+          <ul className="space-y-3">
+            {result.recommendations.map((rec, i) => (
+              <li key={i} className="flex gap-3 text-sm text-on-surface">
+                <span className="p-1 rounded bg-surface-container font-mono text-xs font-bold text-secondary shrink-0 select-none leading-none h-6 w-6 flex items-center justify-center">
+                  0{i + 1}
+                </span>
+                <span className="font-semibold leading-relaxed mt-0.5">{rec}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
       </div>
+
+      <details className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+        <summary className="cursor-pointer font-semibold text-primary">Datos ingresados para la predicción</summary>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Object.entries({
+            date: result.inputs.date, ...result.inputs.soil, ...result.inputs.environment,
+            ...result.inputs.crop, ...result.inputs.baseline,
+          }).map(([key, value]) => (
+            <div key={key}>
+              <dt className="text-xs text-on-surface-variant">{key === 'date' ? 'Fecha de la muestra' : inputLabels[key]}</dt>
+              <dd className="font-medium text-primary">{value ?? 'Sin registro'}</dd>
+            </div>
+          ))}
+          {result.operatorEmail && <div>
+            <dt className="text-xs text-on-surface-variant">Cuenta operadora</dt>
+            <dd className="break-all font-medium text-primary">{result.operatorEmail}</dd>
+          </div>}
+        </dl>
+      </details>
 
       {/* Sección Académica: Matriz de Criterios Agronómicos (HFMA) */}
       <section className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-6 md:p-8 space-y-6">

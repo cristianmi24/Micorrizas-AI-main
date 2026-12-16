@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import ThemeSelector from './ThemeSelector';
 import { 
   LayoutDashboard, 
   FlaskConical, 
@@ -15,9 +16,7 @@ import {
   Menu,
   X,
   LogOut,
-  User,
-  Sun,
-  Moon
+  User
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -27,9 +26,8 @@ interface SidebarProps {
   setIsOpen: (open: boolean) => void;
   operatorName: string;
   operatorEmail: string;
+  isAdmin: boolean;
   onLogout: () => void;
-  theme: 'light' | 'dark';
-  toggleTheme: () => void;
 }
 
 export default function Sidebar({ 
@@ -39,17 +37,16 @@ export default function Sidebar({
   setIsOpen,
   operatorName,
   operatorEmail,
-  onLogout,
-  theme,
-  toggleTheme
+  isAdmin,
+  onLogout
 }: SidebarProps) {
   const menuItems = [
     { id: 'dashboard', label: 'Panel de Control', icon: LayoutDashboard },
     { id: 'new-prediction', label: 'Nueva Predicción', icon: FlaskConical },
     { id: 'history', label: 'Historial', icon: History },
-    { id: 'dataset', label: 'Cargar Datos', icon: Database },
+    { id: 'dataset', label: 'Cargar Datos', icon: Database, admin: true },
     { id: 'statistics', label: 'Estadísticas', icon: BarChart },
-    { id: 'users', label: 'Gestión de Usuarios', icon: User },
+    { id: 'users', label: 'Gestión de Usuarios', icon: User, admin: true },
   ];
 
   const handleNavClick = (id: string) => {
@@ -69,7 +66,7 @@ export default function Sidebar({
 
       {/* Main Navigation Drawer */}
       <nav className={`
-        fixed left-0 top-0 h-full w-64 bg-background border-r border-outline-variant 
+        fixed left-0 top-0 h-full w-64 overflow-y-auto bg-background border-r border-outline-variant
         flex flex-col py-10 z-40 transition-transform duration-300 ease-in-out
         md:translate-x-0 
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -103,7 +100,7 @@ export default function Sidebar({
 
         {/* Navigation Link Menu Items */}
         <ul className="flex-1 space-y-1.5 px-3">
-          {menuItems.map((item) => {
+          {menuItems.filter(item => !item.admin || isAdmin).map((item) => {
             const IconComponent = item.icon;
             const isActive = activeTab === item.id || (item.id === 'new-prediction' && activeTab === 'results');
             return (
@@ -129,6 +126,7 @@ export default function Sidebar({
 
         {/* Static Document Footer Links */}
         <div className="mt-auto px-3 pt-6 border-t border-outline-variant/30 space-y-1.5">
+          {isAdmin && <>
           <button
             onClick={() => handleNavClick('support')}
             className={`
@@ -150,6 +148,7 @@ export default function Sidebar({
             <BookOpen className="w-5 h-5 shrink-0 text-on-surface-variant" />
             Documentación SOP
           </button>
+          </>}
 
           {/* User profile info and logout button */}
           <div className="pt-4 mt-2 border-t border-outline-variant/30 px-1 space-y-3">
@@ -163,28 +162,11 @@ export default function Sidebar({
               </div>
             </div>
 
-            {/* Theme toggle */}
-            <div className="flex items-center justify-between px-1">
-              <span className="text-[10px] font-medium text-on-surface-variant">Tema</span>
-              <button
-                onClick={toggleTheme}
-                className="flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-semibold text-on-surface hover:bg-surface-container-high hover:text-primary transition-colors cursor-pointer"
-                title={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
-              >
-                {theme === 'light' ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5" />
-                    <span>Claro</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5" />
-                    <span>Oscuro</span>
-                  </>
-                )}
-              </button>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-on-surface-variant" aria-hidden="true">Tema</span>
+              <ThemeSelector />
             </div>
-            
+
             <button
               onClick={() => {
                 if (isOpen) setIsOpen(false);

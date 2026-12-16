@@ -39,6 +39,7 @@
    Light Theme (default) — Agronomic Forest
    ============================================ */
 :root {
+  color-scheme: light;
   --color-primary: #061b0e;
   --color-on-primary: #ffffff;
   --color-primary-container: #1b3022;
@@ -72,6 +73,7 @@
    Dark Theme — Forest Night (coherent with brand)
    ============================================ */
 .dark {
+  color-scheme: dark;
   --color-primary: #a8c9ad;
   --color-on-primary: #0c140f;
   --color-primary-container: #1f3729;
@@ -101,15 +103,69 @@
   --color-on-secondary-fixed: #a8c0ab;
 }
 
-/* Base html color scheme hint */
-html {
-  color-scheme: light dark;
-}
-
 /* Ensure root background and text follow the theme vars */
 html, body {
   background-color: var(--color-background);
   color: var(--color-on-surface);
+}
+
+.theme-selector {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--portal-line, var(--color-outline-variant));
+  border-radius: 8px;
+  color: var(--portal-ink, var(--color-on-surface));
+  background: var(--portal-paper, var(--color-surface-container-lowest));
+}
+
+.theme-selector button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  color: var(--portal-muted, var(--color-on-surface-variant));
+  cursor: pointer;
+}
+
+.theme-selector button:hover {
+  background: var(--portal-icon, var(--color-surface-container));
+}
+
+.theme-selector button[aria-pressed='true'] {
+  background: var(--portal-icon, var(--color-secondary-container));
+  color: var(--portal-accent, var(--color-primary));
+  box-shadow: inset 0 -2px currentColor;
+}
+
+.theme-selector button:focus-visible {
+  outline: 2px solid var(--portal-focus, var(--color-primary));
+  outline-offset: -2px;
+}
+
+.password-input { position: relative; }
+.password-input > input.password-input-value { padding-inline-end: 46px; }
+.password-input-value::-ms-reveal { display: none; }
+.password-visibility {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-end: 3px;
+  display: grid;
+  width: 38px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--portal-muted, var(--color-on-surface-variant));
+  cursor: pointer;
+}
+.password-visibility:hover { background: var(--portal-icon, var(--color-surface-container)); }
+.password-visibility:focus-visible { outline: 2px solid var(--portal-focus, var(--color-primary)); outline-offset: -2px; }
+
+.prediction-fields :is(input, select, button):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  scroll-margin-block: 16px;
 }
 
 /* Hard-working smooth visual micro-interactions */
