@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Request, RequestHandler, Response, Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
-import { hashPassword, validPassword, verifyPassword } from './passwords';
+import { hashPassword, validPassword, verifyPassword } from './passwords.js';
 
 type Role = 'admin' | 'user';
 interface AuthUser {

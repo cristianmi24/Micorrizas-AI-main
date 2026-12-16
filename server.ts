@@ -11,8 +11,8 @@ import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import { spawn } from 'child_process';
 import { Pool } from 'pg';
-import { clientAddress, createAccounts } from './accounts';
-import { readPredictionInputs } from './prediction-inputs';
+import { clientAddress, createAccounts } from './accounts.js';
+import { readPredictionInputs } from './prediction-inputs.js';
 
 // Load environment variables
 dotenv.config();

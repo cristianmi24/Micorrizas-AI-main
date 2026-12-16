@@ -1,4 +1,4 @@
-import type { PredictionRequest } from './src/types';
+import type { PredictionRequest } from './src/types.js';
 
 const groups = {
   soil: {
